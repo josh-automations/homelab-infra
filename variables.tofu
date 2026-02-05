@@ -18,6 +18,6 @@ variable "pbkdf2_passphrase" {
 
 variable "api_token" {
 	type = string
-	description = "API Token for endpoint access. In the format of `user@pve!xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`"
+	description = "API Token for endpoint access. In the format of `user@realm!tokenname=secret`"
 	sensitive = true
 }
