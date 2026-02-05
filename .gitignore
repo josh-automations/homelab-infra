@@ -2,8 +2,11 @@
 .terraform/
 
 # .tfstate files
-*.tfstate
-*.tfstate.*
+/**/*.tfstate
+/**/*.tfstate.*
+
+# exclude encrypted tfstates
+!/*.tfstate
 
 # Crash log files
 crash.log
