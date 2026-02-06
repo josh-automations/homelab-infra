@@ -86,7 +86,7 @@ resource "proxmox_virtual_environment_vm" "ubuntu_dev_vm" {
         import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
         interface = "scsi0"
         discard = "on"
-        size = 4
+        size = 40
     }
 
     efi_disk {
