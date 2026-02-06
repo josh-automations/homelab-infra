@@ -21,3 +21,15 @@ variable "api_token" {
 	description = "API Token for endpoint access. In the format of `user@realm!tokenname=secret`"
 	sensitive = true
 }
+
+variable "dev_vlan" {
+	type = number
+	description = "Dev environment VLAN tag"
+	default = 10
+}
+
+variable "dev_pubkeys" {
+	type = list(string)
+	description = "SSH Public Key to be used for accessing dev instances"
+	default = []
+}
