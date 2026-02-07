@@ -121,7 +121,7 @@ resource "proxmox_virtual_environment_vm" "ubuntu_dev_vm" {
 }
 
 resource "proxmox_virtual_environment_vm" "docker_vm" {
-    name = "docker-vm"
+    name = "dockervm"
 
     node_name = var.node_name
     vm_id = 120
