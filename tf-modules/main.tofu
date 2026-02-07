@@ -30,13 +30,6 @@ provider "proxmox" {
     insecure = true
 }
 
-# data "proxmox_virtual_environment_file" "talos_1_12_0_nocloud_amd64_iso" {
-#   node_name    = "pve"
-#   datastore_id = "local"
-#   content_type = "iso"
-#   file_name    = "talos-1.12.0-nocloud-amd64.iso"
-# }
-
 data "proxmox_virtual_environment_file" "ubuntu_24_04_3_server_amd64_raw" {
   node_name    = "pve"
   datastore_id = "local"
@@ -127,13 +120,92 @@ resource "proxmox_virtual_environment_vm" "ubuntu_dev_vm" {
     serial_device {}
 }
 
+resource "proxmox_virtual_environment_vm" "docker_vm" {
+    name = "docker-vm"
+
+    node_name = var.node_name
+    vm_id = 120
+    machine = "q35"
+
+    agent {
+        enabled = true
+        trim = true
+        wait_for_ip {
+            ipv4 = true
+        }
+        type = "virtio"
+    }
+
+    # if agent is not enabled, the VM may not be able to shutdown properly, and may need to be forced off
+    stop_on_destroy = true
+
+    bios = "ovmf"
+
+    startup {
+        order = "2"
+        up_delay = "60"
+        down_delay = "60"
+    }
+
+    cpu {
+        cores = 1
+        type = "x86-64-v2-AES"  # recommended for modern CPUs
+    }
+
+    memory {
+        dedicated = 2048
+        floating  = 2048 # set equal to dedicated to enable ballooning
+    }
+
+    disk {
+        datastore_id = "local-zfs"
+        import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
+        interface = "scsi0"
+        discard = "on"
+        size = 20
+    }
+
+    efi_disk {
+        datastore_id = "local-zfs"
+        type = "4m" 
+    }
+
+    initialization {
+        datastore_id = "local-zfs"
+
+        ip_config {
+            ipv4 {
+                address = "dhcp"
+            }
+        }
+
+        user_account {
+            keys = var.dev_pubkeys
+            password = random_password.ubuntu_dev_password.result
+            username = "ubuntu"
+        }
+    }
+
+    network_device {
+        bridge = "vmbr0"
+        vlan_id = var.dev_vlan
+    }
+
+    operating_system {
+        type = "l26"
+    }
+
+    tpm_state {
+        datastore_id = "local-zfs"
+        version = "v2.0"
+    }
+    
+    serial_device {}
+}
+
+
 resource "random_password" "ubuntu_dev_password" {
     length           = 32
     override_special = "_%@"
     special          = true
-}
-
-output "ubuntu_dev_password" {
-    value     = random_password.ubuntu_dev_password.result
-    sensitive = true
 }
