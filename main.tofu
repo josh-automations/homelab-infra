@@ -30,6 +30,19 @@ provider "proxmox" {
     insecure = true
 }
 
+resource "proxmox_virtual_environment_file" "userdata_base" {
+    node_name = "pve"
+    datastore_id = "local"
+    content_type = "snippets"
+
+    source_raw {
+        data = templatefile("${path.module}/files/userdata_base.yaml", {
+            ssh_pubkeys = var.dev_pubkeys
+        })
+        file_name = "userdata_base.yaml"
+    }
+}
+
 data "proxmox_virtual_environment_file" "ubuntu_24_04_3_server_amd64_raw" {
   node_name    = "pve"
   datastore_id = "local"
@@ -96,11 +109,13 @@ resource "proxmox_virtual_environment_vm" "ubuntu_dev_vm" {
             }
         }
 
-        user_account {
-            keys = var.dev_pubkeys
-            password = random_password.ubuntu_dev_password.result
-            username = "ubuntu"
-        }
+        # user_account {
+        #     keys = var.dev_pubkeys
+        #     password = random_password.ubuntu_dev_password.result
+        #     username = "ubuntu"
+        # }
+
+        user_data_file_id = proxmox_virtual_environment_file.userdata_base.id
     }
 
     network_device {
@@ -203,6 +218,88 @@ resource "proxmox_virtual_environment_vm" "docker_vm" {
     serial_device {}
 }
 
+resource "proxmox_virtual_environment_vm" "temp" {
+    name = "temp"
+
+    node_name = var.node_name
+    vm_id = 101
+    machine = "q35"
+
+    agent {
+        enabled = true
+        trim = true
+        wait_for_ip {
+            ipv4 = true
+        }
+        type = "virtio"
+    }
+
+    # if agent is not enabled, the VM may not be able to shutdown properly, and may need to be forced off
+    stop_on_destroy = true
+
+    bios = "ovmf"
+
+    startup {
+        order = "3"
+        up_delay = "60"
+        down_delay = "60"
+    }
+
+    cpu {
+        cores = 2
+        type = "x86-64-v2-AES"  # recommended for modern CPUs
+    }
+
+    memory {
+        dedicated = 2048
+        floating  = 2048 # set equal to dedicated to enable ballooning
+    }
+
+    disk {
+        datastore_id = "local-zfs"
+        import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
+        interface = "scsi0"
+        discard = "on"
+        size = 4
+    }
+
+    efi_disk {
+        datastore_id = "local-zfs"
+        type = "4m" 
+    }
+
+    initialization {
+        datastore_id = "local-zfs"
+
+        ip_config {
+            ipv4 {
+                address = "dhcp"
+            }
+        }
+
+        user_account {
+            keys = var.dev_pubkeys
+            password = random_password.ubuntu_dev_password.result
+            username = "ubuntu"
+        }
+    }
+
+    network_device {
+        bridge = "vmbr0"
+        vlan_id = var.dev_vlan
+    }
+
+    operating_system {
+        type = "l26"
+    }
+
+    tpm_state {
+        datastore_id = "local-zfs"
+        version = "v2.0"
+    }
+    
+    serial_device {}
+}
 
 resource "random_password" "ubuntu_dev_password" {
     length           = 32
