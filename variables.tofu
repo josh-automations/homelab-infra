@@ -28,8 +28,12 @@ variable "dev_vlan" {
 	default = 10
 }
 
-variable "dev_pubkeys" {
-	type = list(string)
+variable "dev_pubkey" {
+	type = string
 	description = "SSH Public Key to be used for accessing dev instances"
-	default = []
+}
+
+variable "pve_ssh_key_path" {
+	type = string
+	description = "Path to SSH private key for pve"
 }

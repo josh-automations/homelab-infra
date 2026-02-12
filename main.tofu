@@ -36,287 +36,45 @@ terraform {
     }
 }
 
-
-
 provider "proxmox" {
     endpoint = var.endpoint
     api_token = var.api_token
     insecure = true
-}
 
-resource "proxmox_virtual_environment_file" "userdata_base" {
-    node_name = "pve"
-    datastore_id = "local"
-    content_type = "snippets"
-
-    source_raw {
-        data = templatefile("${path.module}/files/userdata_base.yaml", {
-            ssh_pubkeys = var.dev_pubkeys
-        })
-        file_name = "userdata_base.yaml"
+      ssh {
+        agent = false
+        username = "root"
+        private_key = file(var.pve_ssh_key_path)
     }
 }
 
-data "proxmox_virtual_environment_file" "ubuntu_24_04_3_server_amd64_raw" {
-  node_name    = "pve"
-  datastore_id = "local"
-  content_type = "import"
-  file_name    = "noble-server-cloudimg-amd64.raw"
+module "userdata_docker" {
+    source = "./modules/userdata_docker"
+    ssh_pubkey = var.dev_pubkey
 }
 
-resource "proxmox_virtual_environment_vm" "ubuntu_dev_vm" {
+module "ubuntu_dev_vm" {
+    source = "./modules/ubuntu_vm"
+    node_name = var.node_name
     name = "ubuntu"
-
-    node_name = var.node_name
+    userdata_file_id = module.userdata_docker.id
     vm_id = 100
-    machine = "q35"
-
-    agent {
-        enabled = true
-        trim = true
-        wait_for_ip {
-            ipv4 = true
-        }
-        type = "virtio"
-    }
-
-    # if agent is not enabled, the VM may not be able to shutdown properly, and may need to be forced off
-    stop_on_destroy = true
-
-    bios = "ovmf"
-
-    startup {
-        order = "3"
-        up_delay = "60"
-        down_delay = "60"
-    }
-
-    cpu {
-        cores = 2
-        type = "x86-64-v2-AES"  # recommended for modern CPUs
-    }
-
-    memory {
-        dedicated = 2048
-        floating  = 2048 # set equal to dedicated to enable ballooning
-    }
-
-    disk {
-        datastore_id = "local-zfs"
-        import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
-        interface = "scsi0"
-        discard = "on"
-        size = 40
-    }
-
-    efi_disk {
-        datastore_id = "local-zfs"
-        type = "4m" 
-    }
-
-    initialization {
-        datastore_id = "local-zfs"
-
-        ip_config {
-            ipv4 {
-                address = "dhcp"
-            }
-        }
-
-        # user_account {
-        #     keys = var.dev_pubkeys
-        #     password = random_password.ubuntu_dev_password.result
-        #     username = "ubuntu"
-        # }
-
-        user_data_file_id = proxmox_virtual_environment_file.userdata_base.id
-    }
-
-    network_device {
-        bridge = "vmbr0"
-        vlan_id = var.dev_vlan
-    }
-
-    operating_system {
-        type = "l26"
-    }
-
-    tpm_state {
-        datastore_id = "local-zfs"
-        version = "v2.0"
-    }
-    
-    serial_device {}
+    cpu_cores = 2
+    cpu_limit = 32
+    memory = 4096
+    disk_size = 40
+    vlan_id = var.dev_vlan
 }
 
-resource "proxmox_virtual_environment_vm" "docker_vm" {
-    name = "dockervm"
-
+module "docker_dev_vm" {
+    source = "./modules/ubuntu_vm"
     node_name = var.node_name
+    name = "docker"
+    userdata_file_id = module.userdata_docker.id
     vm_id = 120
-    machine = "q35"
-
-    agent {
-        enabled = true
-        trim = true
-        wait_for_ip {
-            ipv4 = true
-        }
-        type = "virtio"
-    }
-
-    # if agent is not enabled, the VM may not be able to shutdown properly, and may need to be forced off
-    stop_on_destroy = true
-
-    bios = "ovmf"
-
-    startup {
-        order = "2"
-        up_delay = "60"
-        down_delay = "60"
-    }
-
-    cpu {
-        cores = 1
-        type = "x86-64-v2-AES"  # recommended for modern CPUs
-    }
-
-    memory {
-        dedicated = 2048
-        floating  = 2048 # set equal to dedicated to enable ballooning
-    }
-
-    disk {
-        datastore_id = "local-zfs"
-        import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
-        interface = "scsi0"
-        discard = "on"
-        size = 20
-    }
-
-    efi_disk {
-        datastore_id = "local-zfs"
-        type = "4m" 
-    }
-
-    initialization {
-        datastore_id = "local-zfs"
-
-        ip_config {
-            ipv4 {
-                address = "dhcp"
-            }
-        }
-
-        user_account {
-            keys = var.dev_pubkeys
-            password = random_password.ubuntu_dev_password.result
-            username = "ubuntu"
-        }
-    }
-
-    network_device {
-        bridge = "vmbr0"
-        vlan_id = var.dev_vlan
-    }
-
-    operating_system {
-        type = "l26"
-    }
-
-    tpm_state {
-        datastore_id = "local-zfs"
-        version = "v2.0"
-    }
-    
-    serial_device {}
-}
-
-resource "proxmox_virtual_environment_vm" "temp" {
-    name = "temp"
-
-    node_name = var.node_name
-    vm_id = 101
-    machine = "q35"
-
-    agent {
-        enabled = true
-        trim = true
-        wait_for_ip {
-            ipv4 = true
-        }
-        type = "virtio"
-    }
-
-    # if agent is not enabled, the VM may not be able to shutdown properly, and may need to be forced off
-    stop_on_destroy = true
-
-    bios = "ovmf"
-
-    startup {
-        order = "3"
-        up_delay = "60"
-        down_delay = "60"
-    }
-
-    cpu {
-        cores = 2
-        type = "x86-64-v2-AES"  # recommended for modern CPUs
-    }
-
-    memory {
-        dedicated = 2048
-        floating  = 2048 # set equal to dedicated to enable ballooning
-    }
-
-    disk {
-        datastore_id = "local-zfs"
-        import_from = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
-        interface = "scsi0"
-        discard = "on"
-        size = 4
-    }
-
-    efi_disk {
-        datastore_id = "local-zfs"
-        type = "4m" 
-    }
-
-    initialization {
-        datastore_id = "local-zfs"
-
-        ip_config {
-            ipv4 {
-                address = "dhcp"
-            }
-        }
-
-        user_account {
-            keys = var.dev_pubkeys
-            password = random_password.ubuntu_dev_password.result
-            username = "ubuntu"
-        }
-    }
-
-    network_device {
-        bridge = "vmbr0"
-        vlan_id = var.dev_vlan
-    }
-
-    operating_system {
-        type = "l26"
-    }
-
-    tpm_state {
-        datastore_id = "local-zfs"
-        version = "v2.0"
-    }
-    
-    serial_device {}
-}
-
-resource "random_password" "ubuntu_dev_password" {
-    length           = 32
-    override_special = "_%@"
-    special          = true
+    cpu_cores = 1
+    memory = 2048
+    disk_size = 20
+    vlan_id = var.dev_vlan
+    startup_order = 2
 }
