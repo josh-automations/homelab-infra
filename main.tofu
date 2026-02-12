@@ -48,8 +48,8 @@ provider "proxmox" {
     }
 }
 
-module "userdata_docker" {
-    source = "./modules/userdata_docker"
+module "userdata_generic" {
+    source = "./modules/userdata_generic"
     ssh_pubkey = var.dev_pubkey
 }
 
@@ -57,7 +57,7 @@ module "ubuntu_dev_vm" {
     source = "./modules/ubuntu_vm"
     node_name = var.node_name
     name = "ubuntu"
-    userdata_file_id = module.userdata_docker.id
+    userdata_file_id = module.userdata_generic.id
     vm_id = 100
     cpu_cores = 2
     cpu_limit = 32
@@ -70,7 +70,7 @@ module "docker_dev_vm" {
     source = "./modules/ubuntu_vm"
     node_name = var.node_name
     name = "docker"
-    userdata_file_id = module.userdata_docker.id
+    userdata_file_id = module.userdata_generic.id
     vm_id = 120
     cpu_cores = 1
     memory = 2048
