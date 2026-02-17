@@ -66,15 +66,15 @@ module "ubuntu_dev_vm" {
   vlan_id          = var.dev_vlan
 }
 
-module "docker_dev_vm" {
+module "docker_prod_vm" {
   source           = "./modules/ubuntu_vm"
   node_name        = var.node_name
   name             = "docker"
   userdata_file_id = module.userdata_generic.id
   vm_id            = 120
-  cpu_cores        = 1
-  memory           = 2048
+  cpu_cores        = 2
+  memory           = 4096
   disk_size        = 20
-  vlan_id          = var.dev_vlan
+  vlan_id          = var.prod_vlan
   startup_order    = 2
 }
