@@ -2,16 +2,12 @@ all:
   hosts:
     ubuntu_dev:
       ansible_host: ubuntu.dev.internal.joshquinto.com
-    docker_dev:
-      ansible_host: docker.dev.internal.joshquinto.com
+    docker_prod:
+      ansible_host: docker.internal.joshquinto.com
   vars:
     ansible_user: ansible
 
-dockervm_dev:
-  hosts:
-    ubuntu_dev:
-    docker_dev:
 
-dockervm:
-  children:
-    dockervm_dev:
+webservers:
+  hosts:
+    docker_prod:

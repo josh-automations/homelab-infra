@@ -1,5 +1,5 @@
 - name: Install Docker
-  hosts: dockervm
+  hosts: webservers
   become: true
   tasks:
     - name: Install required package
