@@ -1,0 +1,21 @@
+- name: Install Nginx Proxy Manager
+  hosts: webservers
+  tasks:
+    - name: Create directory
+      become: true
+      ansible.builtin.file:
+        path: /opt/nginxpm
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0755'
+    - name: Copy-over compose file
+      ansible.builtin.copy:
+        src: ./config/nginxpm/compose.yaml
+        dest: /opt/nginxpm/compose.yaml
+        owner: ansible
+        group: ansible
+        mode: '0644'
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/nginxpm

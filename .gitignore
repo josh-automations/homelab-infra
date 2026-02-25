@@ -39,3 +39,7 @@ terraform.rc
 # Ignore env file
 .env
 .envrc
+
+# Ignore venvs
+venv
+.vscode

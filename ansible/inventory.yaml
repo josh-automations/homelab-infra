@@ -4,6 +4,12 @@ all:
       ansible_host: ubuntu.dev.internal.joshquinto.com
     docker_prod:
       ansible_host: docker.internal.joshquinto.com
+    pve:
+      ansible_host: pve.internal.joshquinto.com
+      ansible_user: root
+    opnsense:
+      ansible_host: opnsense.internal.joshquinto.com
+      ansible_user: root
   vars:
     ansible_user: ansible
 
