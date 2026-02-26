@@ -35,3 +35,48 @@
         append: true
     - name: Refresh user groups
       ansible.builtin.meta: reset_connection
+
+- name: Initialize Docker Network
+  hosts: webservers
+  tasks:
+    - name: Add external network
+      community.docker.docker_network:
+        name: external
+        state: present
+        appends: true
+
+- name: Configure Docker TCP connection
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Copy-over config
+      ansible.builtin.copy:
+        src: ./config/docker/daemon.json
+        dest: /etc/docker/daemon.json
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Create Docker service override directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Create Docker override configuration
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker.service.d/override.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [Service]
+          ExecStart=
+          ExecStart=/usr/bin/dockerd
+      notify: Reload systemd and restart docker
+  handlers:
+    - name: Reload systemd and restart docker
+      ansible.builtin.systemd:
+        name: docker
+        state: restarted
+        daemon_reload: true
