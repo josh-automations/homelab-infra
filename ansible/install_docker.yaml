@@ -15,7 +15,7 @@
         state: present
     - name: Add Docker repository
       ansible.builtin.apt_repository:
-        repo: deb https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+        repo: deb https://download.docker.com/linux/ubuntu {{ ansible_facts["distribution_release"] }} stable
         state: present
     - name: Install Docker
       ansible.builtin.apt:
@@ -49,6 +49,55 @@
   hosts: webservers
   become: true
   tasks:
+    - name: Create folder for certs
+      ansible.builtin.file:
+        path: /etc/docker/certs
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Generate private key for CA
+      community.crypto.openssl_privatekey:
+        path: /etc/docker/certs/ca-key.pem
+    - name: Create CSR for CA certificate
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: /etc/docker/certs/ca-key.pem
+        common_name: Ansible CA
+        basic_constraints:
+          - 'CA:TRUE'
+        basic_constraints_critical: true
+        key_usage:
+          - keyCertSign
+        key_usage_critical: true
+      register: ca_csr
+    - name: Create self-signed CA certificate from CSR
+      community.crypto.x509_certificate:
+        path: /etc/docker/certs/ca-cert.pem
+        csr_content: "{{ ca_csr.csr }}"
+        privatekey_path: /etc/docker/certs/ca-key.pem
+        provider: selfsigned
+    - name: Generate private key for CA
+      community.crypto.openssl_privatekey:
+        path: /etc/docker/certs/server-key.pem
+    - name: Create certificate signing request (CSR) for new certificate
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: /etc/docker/certs/server-key.pem
+        common_name: "{{ ansible_host }}"
+        subject_alt_name:
+          - DNS:{{ ansible_host }}
+          - IP:{{ ansible_facts["default_ipv4"].address }}
+          - IP:127.0.0.1
+      register: server_csr
+    - name: Sign certificate with our CA
+      community.crypto.x509_certificate:
+        path: /etc/docker/certs/server-cert.pem
+        csr_content: "{{ server_csr.csr }}"
+        provider: ownca
+        ownca_path: /etc/docker/certs/ca-cert.pem
+        ownca_privatekey_path: /etc/docker/certs/ca-key.pem
+        ownca_not_after: +365d  # valid for one year
+        ownca_not_before: "-1d"  # valid since yesterday
+      notify: Reload systemd and restart docker
     - name: Copy-over config
       ansible.builtin.copy:
         src: ./config/docker/daemon.json
@@ -56,6 +105,7 @@
         owner: root
         group: root
         mode: '0644'
+      notify: Reload systemd and restart docker
     - name: Create Docker service override directory
       ansible.builtin.file:
         path: /etc/systemd/system/docker.service.d
