@@ -2,10 +2,19 @@ volumes:
   mariadb:
   letsencrypt:
 
+networks:
+  external:
+    external: true
+    name: external
+
 services:
   app:
     image: 'jc21/nginx-proxy-manager:2.14.0'
     restart: unless-stopped
+
+    networks:
+      - default
+      - external
 
     ports:
       # These ports are in format <host-port>:<container-port>

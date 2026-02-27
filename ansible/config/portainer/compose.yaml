@@ -1,0 +1,30 @@
+volumes:
+  portainer_data:
+
+networks:
+  external:
+    external: true
+    name: external
+
+services:
+  portainer:
+    container_name: portainer
+    image: portainer/portainer-ce:2.38.1-alpine
+    restart: always
+    volumes:
+      # - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+      - /etc/docker/certs:/certs
+    networks:
+      - default
+      - external
+    # ports:
+    #   - 9443:9443
+    command:
+      - --host=tcp://host.docker.internal:2376
+      - --tlsverify
+      - --tlscacert=/certs/ca-cert.pem
+      - --tlscert=/certs/server-cert.pem
+      - --tlskey=/certs/server-key.pem
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

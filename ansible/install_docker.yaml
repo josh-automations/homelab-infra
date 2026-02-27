@@ -87,6 +87,7 @@
           - DNS:{{ ansible_host }}
           - IP:{{ ansible_facts["default_ipv4"].address }}
           - IP:127.0.0.1
+          - DNS:host.docker.internal
       register: server_csr
     - name: Sign certificate with our CA
       community.crypto.x509_certificate:
