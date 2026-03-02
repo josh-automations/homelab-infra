@@ -10,6 +10,7 @@ networks:
 services:
   app:
     image: 'jc21/nginx-proxy-manager:2.14.0'
+    container_name: nginxpm
     restart: unless-stopped
 
     networks:
