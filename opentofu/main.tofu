@@ -78,3 +78,21 @@ module "docker_prod_vm" {
   vlan_id          = var.prod_vlan
   startup_order    = 2
 }
+
+module "nfs_lxc" {
+  source = "./modules/ubuntu_cont"
+  name = "nfs"
+  vm_id = 400
+  startup_order = 0
+  vlan_id = var.prod_vlan
+  ssh_pubkey = var.dev_pubkey
+  node_name = var.node_name
+
+  new_volume_mounts = [
+    {
+      volume = "hdd"
+      path = "/srv/data"
+      size = "2048G"
+    }
+  ]
+}
