@@ -72,7 +72,7 @@ module "docker_prod_vm" {
   name             = "docker"
   userdata_file_id = module.userdata_generic.id
   vm_id            = 120
-  cpu_cores        = 2
+  cpu_cores        = 4
   memory           = 4096
   disk_size        = 20
   vlan_id          = var.prod_vlan
