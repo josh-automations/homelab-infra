@@ -61,7 +61,7 @@ module "ubuntu_dev_vm" {
   vm_id            = 100
   cpu_cores        = 2
   cpu_limit        = 32
-  memory           = 4096
+  memory           = 2048
   disk_size        = 40
   vlan_id          = var.dev_vlan
 }
@@ -80,19 +80,21 @@ module "docker_prod_vm" {
 }
 
 module "nfs_lxc" {
-  source = "./modules/ubuntu_cont"
-  name = "nfs"
-  vm_id = 400
+  source        = "./modules/ubuntu_cont"
+  name          = "nfs"
+  vm_id         = 400
   startup_order = 0
-  vlan_id = var.prod_vlan
-  ssh_pubkey = var.dev_pubkey
-  node_name = var.node_name
+  vlan_id       = var.prod_vlan
+  ssh_pubkey    = var.dev_pubkey
+  node_name     = var.node_name
+  disk_size     = 4
+  memory        = 512
 
-  new_volume_mounts = [
+  volume_mounts = [
     {
       volume = "hdd"
+      size = "512G"
       path = "/srv/data"
-      size = "2048G"
     }
   ]
 }

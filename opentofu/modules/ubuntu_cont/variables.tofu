@@ -45,17 +45,17 @@ variable "disk_size" {
 }
 
 variable "ssh_pubkey" {
-  type = string
+  type        = string
   description = "SSH public key"
 }
 
-variable "new_volume_mounts" {
+variable "volume_mounts" {
   type = list(object({
     volume = optional(string, "local-zfs")
-    path = string
-    size = optional(string)
+    path   = string
+    size   = optional(string)
   }))
 
   description = "New volumes to create and mount"
-  default = []
+  default     = []
 }
