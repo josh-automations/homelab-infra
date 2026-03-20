@@ -10,6 +10,8 @@ all:
     opnsense:
       ansible_host: opnsense.internal.joshquinto.com
       ansible_user: root
+    nfs_prod:
+      ansible_host: nfs.internal.joshquinto.com
   vars:
     ansible_user: ansible
 

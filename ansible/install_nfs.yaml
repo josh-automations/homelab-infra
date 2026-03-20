@@ -1,0 +1,60 @@
+- name: Install NFS Server
+  hosts: nfs_prod
+  become: true
+  tasks:
+    - name: Install required package
+      ansible.builtin.apt:
+        name:
+          - nfs-kernel-server
+        state: present
+        update_cache: true
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: /srv/data/backups
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Start nfs server
+      ansible.builtin.systemd:
+        name: nfs-kernel-server
+        state: started
+    - name: Copy exports file
+      ansible.builtin.copy:
+        src: ./config/nfs/exports
+        dest: /etc/exports
+      notify:
+        - Update NFS exports
+  handlers:
+    - name: Update NFS exports
+      ansible.builtin.command:
+        cmd: exportfs -a
+
+- name: Install NFS client
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Install required package
+      ansible.builtin.apt:
+        name:
+          - nfs-common
+        state: present
+        update_cache: true
+
+- name: Add backups share
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: /mnt/backups
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Mount backups share
+      ansible.builtin.mount:
+        path: /mnt/backups
+        src: nfs.internal.joshquinto.com:/srv/data/backups
+        fstype: nfs
+        state: mounted
