@@ -1,0 +1,25 @@
+- name: Install Proton Mail Bridge
+  hosts: proton_bridge
+  become: true
+  tasks:
+    - name: Install required packages
+      ansible.builtin.apt:
+        name:
+          - pass
+          - xz-utils
+        state: present
+        update_cache: true
+    - name: Install the bridge .deb file
+      ansible.builtin.apt:
+        deb: https://proton.me/download/bridge/protonmail-bridge_3.23.1-1_amd64.deb
+    - name: Generate new GPG key
+      ansible.builtin.command:
+        cmd: gpg --batch --passphrase "" --quick-gen-key "bridge-key" default default
+    - name: Initialize pass
+      ansible.builtin.command:
+        cmd: pass init bridge-key
+    - name: Copy README
+      ansible.builtin.copy:
+        src: ./config/protonmail_bridge/README
+        dest: /root/README
+        mode: '0644'

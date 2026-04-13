@@ -92,15 +92,15 @@ module "nfs_vm" {
   startup_order    = 0
 }
 
-module "protonmail_bridge_lxc" {
-  source        = "./modules/ubuntu_cont"
-  node_name     = var.node_name
-  ssh_pubkey    = var.dev_pubkey
-  name          = "proton-bridge"
-  vm_id         = 410
-  cpu_cores     = 1
-  memory        = 512
-  disk_size     = 4
-  vlan_id       = var.prod_vlan
-  startup_order = 1
-}
+# module "protonmail_bridge_lxc" {
+#   source        = "./modules/ubuntu_cont"
+#   node_name     = var.node_name
+#   ssh_pubkey    = var.dev_pubkey
+#   name          = "proton-bridge"
+#   vm_id         = 410
+#   cpu_cores     = 1
+#   memory        = 512
+#   disk_size     = 4
+#   vlan_id       = var.prod_vlan
+#   startup_order = 1
+# }

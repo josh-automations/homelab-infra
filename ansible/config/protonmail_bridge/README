@@ -1,0 +1,7 @@
+To do initial login, enter CLI using:
+
+```
+protonmail-bridge --cli --no-window
+```
+
+Type `login` and enter email and password, then follow steps for verification.

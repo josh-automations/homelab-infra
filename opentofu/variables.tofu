@@ -34,6 +34,12 @@ variable "prod_vlan" {
   default     = 20
 }
 
+variable "mgmt_vlan" {
+  type        = number
+  description = "Management environment VLAN tag"
+  default     = 30
+}
+
 variable "dev_pubkey" {
   type        = string
   description = "SSH Public Key to be used for accessing dev instances"
