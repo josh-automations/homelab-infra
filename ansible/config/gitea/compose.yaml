@@ -1,0 +1,28 @@
+volumes:
+  data:
+  config:
+  runner-data:
+  runner-config:
+
+networks:
+  external:
+    external: true
+  gitea:
+
+services:
+  server:
+    image: docker.gitea.com/gitea:1.26.0-rc0-rootless
+    container_name: gitea
+    restart: always
+    volumes:
+      - data:/var/lib/gitea
+      - config:/etc/gitea
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      # - 3000:3000
+      - 2222:2222
+    networks:
+      - default
+      - external
+      - gitea

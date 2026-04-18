@@ -1,0 +1,21 @@
+- name: Install Gitea
+  hosts: docker_prod
+  tasks:
+    - name: Create directory
+      become: true
+      ansible.builtin.file:
+        path: /opt/gitea
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0755'
+    - name: Copy-over compose file
+      ansible.builtin.copy:
+        src: ./config/gitea/compose.yaml
+        dest: /opt/gitea/compose.yaml
+        owner: ansible
+        group: ansible
+        mode: '0644'
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/gitea
