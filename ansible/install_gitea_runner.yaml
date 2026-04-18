@@ -1,0 +1,23 @@
+- name: Install Gitea Runner
+  hosts: docker_prod
+  vars:
+    REGISTRATION_TOKEN: "{{ lookup('ansible.builtin.env', 'GITEA_RUNNER_REGISTER_TOKEN') }}"
+  tasks:
+    - name: Create directory
+      become: true
+      ansible.builtin.file:
+        path: /opt/gitea-runner
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0755'
+    - name: Copy-over compose file
+      ansible.builtin.template:
+        src: ./config/gitea-runner/compose.yaml.j2
+        dest: /opt/gitea-runner/compose.yaml
+        owner: ansible
+        group: ansible
+        mode: '0644'
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/gitea-runner
