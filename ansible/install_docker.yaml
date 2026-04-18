@@ -72,16 +72,16 @@
       register: ca_csr
     - name: Create self-signed CA certificate from CSR
       community.crypto.x509_certificate:
-        path: /etc/docker/certs/ca-cert.pem
+        path: /etc/docker/certs/ca.pem
         csr_content: "{{ ca_csr.csr }}"
         privatekey_path: /etc/docker/certs/ca-key.pem
         provider: selfsigned
     - name: Generate private key for CA
       community.crypto.openssl_privatekey:
-        path: /etc/docker/certs/server-key.pem
+        path: /etc/docker/certs/key.pem
     - name: Create certificate signing request (CSR) for new certificate
       community.crypto.openssl_csr_pipe:
-        privatekey_path: /etc/docker/certs/server-key.pem
+        privatekey_path: /etc/docker/certs/key.pem
         common_name: "{{ ansible_host }}"
         subject_alt_name:
           - DNS:{{ ansible_host }}
@@ -91,10 +91,10 @@
       register: server_csr
     - name: Sign certificate with our CA
       community.crypto.x509_certificate:
-        path: /etc/docker/certs/server-cert.pem
+        path: /etc/docker/certs/cert.pem
         csr_content: "{{ server_csr.csr }}"
         provider: ownca
-        ownca_path: /etc/docker/certs/ca-cert.pem
+        ownca_path: /etc/docker/certs/ca.pem
         ownca_privatekey_path: /etc/docker/certs/ca-key.pem
         ownca_not_after: +365d  # valid for one year
         ownca_not_before: "-1d"  # valid since yesterday

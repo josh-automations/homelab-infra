@@ -14,7 +14,7 @@ services:
     volumes:
       # - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
-      - /etc/docker/certs:/certs
+      - /etc/docker/certs:/certs:ro
     networks:
       - default
       - external
@@ -23,8 +23,5 @@ services:
     command:
       - --host=tcp://host.docker.internal:2376
       - --tlsverify
-      - --tlscacert=/certs/ca-cert.pem
-      - --tlscert=/certs/server-cert.pem
-      - --tlskey=/certs/server-key.pem
     extra_hosts:
       - "host.docker.internal:host-gateway"
