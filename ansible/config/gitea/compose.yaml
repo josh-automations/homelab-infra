@@ -8,6 +8,7 @@ networks:
   external:
     external: true
   gitea:
+    external: true
 
 services:
   server:
