@@ -1,26 +1,28 @@
 volumes:
   data:
+  certs:
 
 networks:
-  gitea:
+  external:
     external: true
 
 services:
   runner:
-    image: docker.io/gitea/act_runner:0.4.0
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+      - systempaths=unconfined
+    image: vegardit/gitea-act-runner:dind-rootless-0.4.1
     container_name: gitea-runner-0
+    privileged: true
+    restart: always
     environment:
-      GITEA_INSTANCE_URL: http://gitea:3000
+      GITEA_INSTANCE_URL: https://gitea.internal.joshquinto.com
       GITEA_RUNNER_REGISTRATION_TOKEN: {{ REGISTRATION_TOKEN }}
       GITEA_RUNNER_NAME: runner-prod-0
-      DOCKER_HOST: tcp://host.docker.internal:2376
-      DOCKER_TLS_VERIFY: 1
-      DOCKER_CERT_PATH: /certs
     volumes:
-      - data:/data
-      - /etc/docker/certs:/certs:ro
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - data:/data              # Persistence for runner config and credentials
+      - certs:/certs/client # Optional: if using TLS for the inner daemon
     networks:
       - default
-      - gitea
+      - external

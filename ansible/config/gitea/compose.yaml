@@ -7,8 +7,6 @@ volumes:
 networks:
   external:
     external: true
-  gitea:
-    external: true
 
 services:
   server:
@@ -26,4 +24,3 @@ services:
     networks:
       - default
       - external
-      - gitea
