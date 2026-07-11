@@ -59,7 +59,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 
   disk {
-    datastore_id = "local-zfs"
+    datastore_id = var.datastore_id
     import_from  = data.proxmox_virtual_environment_file.ubuntu_24_04_3_server_amd64_raw.id
     interface    = "scsi0"
     discard      = "on"

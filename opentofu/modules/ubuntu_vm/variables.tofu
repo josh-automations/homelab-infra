@@ -54,3 +54,9 @@ variable "disk_size" {
   description = "Storage size (in GB)"
   default     = 8
 }
+
+variable "datastore_id" {
+  type        = string
+  description = "Datastore ID for the disk"
+  default     = "local-zfs"
+}

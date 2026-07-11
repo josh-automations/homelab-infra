@@ -61,7 +61,7 @@ module "ubuntu_dev_vm" {
   vm_id            = 100
   cpu_cores        = 2
   cpu_limit        = 32
-  memory           = 2048
+  memory           = 8192
   disk_size        = 40
   vlan_id          = var.dev_vlan
 }
@@ -74,7 +74,7 @@ module "docker_prod_vm" {
   vm_id            = 120
   cpu_cores        = 4
   memory           = 20480
-  disk_size        = 20
+  disk_size        = 100
   vlan_id          = var.prod_vlan
   startup_order    = 2
 }
@@ -87,9 +87,10 @@ module "nfs_vm" {
   vm_id            = 400
   cpu_cores        = 2
   memory           = 1024
-  disk_size        = 8
+  disk_size        = 200
   vlan_id          = var.prod_vlan
   startup_order    = 0
+  datastore_id     = "hdd"
 }
 
 # module "protonmail_bridge_lxc" {
