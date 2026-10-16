@@ -1,0 +1,22 @@
+# Copy to cloudflare.tfvars (gitignored) and fill in.
+account_id = "<account id>"
+zone_id    = "<zone id>"
+
+public_ingress = {
+  "app.joshquinto.com" = { service = "http://app:8080" }
+}
+
+private_routes = {
+  "nginxpm"  = { cidr = "192.168.20.10/32", ports = [443] }
+  "opnsense" = { cidr = "192.168.20.1/32", ports = [53] }
+}
+internal_dns_servers = ["192.168.20.1"]
+
+allowed_emails = ["you@example.com"]
+device_serials = ["C02XXXXXXXXX"]
+
+home_network = {
+  # Printed by ansible/install_warp_beacon.yaml
+  tls_sockaddr = "192.168.20.10:3333"
+  sha256       = "<sha256 of the beacon certificate>"
+}

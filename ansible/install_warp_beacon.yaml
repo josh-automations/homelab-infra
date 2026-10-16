@@ -1,0 +1,62 @@
+- name: Install WARP managed-network beacon
+  hosts: docker_prod
+  tasks:
+    - name: Create directories
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0755'
+      loop:
+        - /opt/warp-beacon
+        - /opt/warp-beacon/certs
+    - name: Generate beacon private key
+      community.crypto.openssl_privatekey:
+        path: /opt/warp-beacon/certs/beacon.key
+        mode: '0600'
+    - name: Create CSR for beacon certificate
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: /opt/warp-beacon/certs/beacon.key
+        common_name: warp-beacon
+      register: beacon_csr
+    # Long-lived on purpose: WARP pins this certificate's SHA-256, so rotating it
+    # means updating home_network.sha256 in ../opentofu/cloudflare.
+    - name: Create self-signed beacon certificate
+      community.crypto.x509_certificate:
+        path: /opt/warp-beacon/certs/beacon.crt
+        csr_content: "{{ beacon_csr.csr }}"
+        privatekey_path: /opt/warp-beacon/certs/beacon.key
+        provider: selfsigned
+        selfsigned_not_after: +3650d
+        mode: '0644'
+      notify: Restart beacon
+    - name: Copy-over config files
+      ansible.builtin.copy:
+        src: ./config/warp-beacon/{{ item }}
+        dest: /opt/warp-beacon/{{ item }}
+        owner: ansible
+        group: ansible
+        mode: '0644'
+      loop:
+        - compose.yaml
+        - default.conf
+      notify: Restart beacon
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/warp-beacon
+    - name: Read beacon certificate
+      community.crypto.x509_certificate_info:
+        path: /opt/warp-beacon/certs/beacon.crt
+      register: beacon_cert
+    - name: Show home_network values for opentofu/cloudflare
+      ansible.builtin.debug:
+        msg:
+          tls_sockaddr: "{{ ansible_facts['default_ipv4'].address }}:3333"
+          sha256: "{{ beacon_cert.fingerprints.sha256 | replace(':', '') | lower }}"
+  handlers:
+    - name: Restart beacon
+      community.docker.docker_compose_v2:
+        project_src: /opt/warp-beacon
+        state: restarted

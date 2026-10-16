@@ -1,0 +1,14 @@
+networks:
+  external:
+    external: true
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.9.3
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: {{ TUNNEL_TOKEN }}
+    networks:
+      - external

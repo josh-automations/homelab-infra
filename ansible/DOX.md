@@ -1,0 +1,34 @@
+# ansible
+
+## Purpose
+Configures the provisioned hosts and deploys services onto them with Ansible playbooks.
+
+## Ownership
+Owns the inventory, all `install_*.yaml` playbooks, `init_ols_couchdb.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
+
+## Local Contracts
+- Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
+- Requires collections `community.docker` and `community.crypto`.
+- Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/userdata_generic); `pve` and `opnsense` use `root`.
+- Hosts live under `*.internal.joshquinto.com`; group `webservers` = `docker_prod`.
+- Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external` (created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
+- Pin container image tags in compose files; never use `latest`.
+- Secrets come from the environment (e.g. `GITEA_RUNNER_REGISTER_TOKEN`), never committed. Files needing them are Jinja templates (`*.j2`) deployed with `ansible.builtin.template`.
+
+## Verification
+- `ansible-playbook --syntax-check -i inventory.yaml <playbook>`; use `--check --diff` before applying where modules support it.
+
+## Feature Map
+- **Docker engine + TLS remote API** — installs Docker, creates `external` network, self-signed CA/cert, exposes TLS on tcp/2376. Start: `install_docker.yaml`. Files: `config/docker/daemon.json`.
+- **NFS backups share** — NFS server on `nfs_prod` exporting `/srv/data/backups`, mounted at `/mnt/backups` on webservers. Start: `install_nfs.yaml`. Files: `config/nfs/exports`.
+- **Gitea** — rootless Gitea server (SSH on 2222). Start: `install_gitea.yaml`. Files: `config/gitea/compose.yaml`.
+- **Gitea Actions runner** — dind-rootless act runner registered to Gitea. Start: `install_gitea_runner.yaml`. Files: `config/gitea-runner/compose.yaml.j2`.
+- **Nginx Proxy Manager** — reverse proxy on 80/443, admin on 81. Start: `install_nginxpm.yaml`. Files: `config/nginxpm/compose.yaml`.
+- **Cloudflare Tunnel connector** — cloudflared for the tunnel defined in ../opentofu/cloudflare; needs env `CLOUDFLARE_TUNNEL_TOKEN` (`tofu output -raw tunnel_token`). Start: `install_cloudflared.yaml`. Files: `config/cloudflared/compose.yaml.j2`.
+- **WARP home beacon** — LAN-only nginx TLS endpoint on 3333 with a 10-year self-signed cert; prints the `home_network` values for ../opentofu/cloudflare. Start: `install_warp_beacon.yaml`. Files: `config/warp-beacon/`.
+- **Portainer** — Docker UI talking to the host over the TLS API. Start: `install_portainer.yaml`. Files: `config/portainer/compose.yaml`.
+- **Proton Mail Bridge** — installs bridge + `pass` keyring on host group `proton_bridge` (not yet in inventory). Start: `install_protonmail_bridge.yaml`. Files: `config/protonmail_bridge/README`.
+- **CouchDB init for Obsidian LiveSync** — standalone script configuring a CouchDB single node via REST; needs env `hostname`, `username`, `password` (optional `node`). Start: `init_ols_couchdb.sh`.
+
+## Child DOX Index
+- (none)
