@@ -64,7 +64,8 @@ resource "cloudflare_zero_trust_list" "device_serials" {
   items      = [for serial in var.device_serials : { value = serial }]
 }
 
-# Evaluated on desktop platforms only; phones never pass or fail it.
+# Only runs on desktop platforms, but Gateway still blocks Android devices whose
+# serial isn't listed (see gateway.tofu), so list phones too.
 resource "cloudflare_zero_trust_device_posture_rule" "serial" {
   count = length(var.device_serials) > 0 ? 1 : 0
 

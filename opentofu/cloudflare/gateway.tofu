@@ -9,7 +9,7 @@ locals {
   ])
 }
 
-# 1. A laptop/desktop whose serial is not on the list is blocked outright.
+# 1. A device whose serial is not on the list is blocked outright, phones included.
 resource "cloudflare_zero_trust_gateway_policy" "block_unknown_serial" {
   count = length(var.device_serials) > 0 ? 1 : 0
 

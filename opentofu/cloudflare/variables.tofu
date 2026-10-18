@@ -61,7 +61,7 @@ variable "allowed_emails" {
 
 variable "device_serials" {
   type        = list(string)
-  description = "Serial numbers of laptops/desktops allowed to reach private_routes. Empty disables the serial check. Phones are not serial-checked (unsupported on iOS/Android)."
+  description = "Serial numbers of devices allowed to reach private_routes. Empty disables the serial check. Phones count too: Android reports a serial and is blocked unless listed."
   default     = []
 }
 
