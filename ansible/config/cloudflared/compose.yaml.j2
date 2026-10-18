@@ -1,5 +1,5 @@
 networks:
-  external:
+  exposed:
     external: true
 
 services:
@@ -11,4 +11,4 @@ services:
     environment:
       TUNNEL_TOKEN: {{ TUNNEL_TOKEN }}
     networks:
-      - external
+      - exposed
