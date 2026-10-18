@@ -49,12 +49,12 @@ provider "proxmox" {
 }
 
 module "userdata_generic" {
-  source     = "./modules/userdata_generic"
+  source     = "../modules/proxmox/userdata_generic"
   ssh_pubkey = var.dev_pubkey
 }
 
 module "ubuntu_dev_vm" {
-  source           = "./modules/ubuntu_vm"
+  source           = "../modules/proxmox/ubuntu_vm"
   node_name        = var.node_name
   name             = "ubuntu"
   userdata_file_id = module.userdata_generic.id
@@ -67,7 +67,7 @@ module "ubuntu_dev_vm" {
 }
 
 module "docker_prod_vm" {
-  source           = "./modules/ubuntu_vm"
+  source           = "../modules/proxmox/ubuntu_vm"
   node_name        = var.node_name
   name             = "docker"
   userdata_file_id = module.userdata_generic.id
@@ -80,7 +80,7 @@ module "docker_prod_vm" {
 }
 
 module "nfs_vm" {
-  source           = "./modules/ubuntu_vm"
+  source           = "../modules/proxmox/ubuntu_vm"
   node_name        = var.node_name
   name             = "nfs"
   userdata_file_id = module.userdata_generic.id
@@ -94,7 +94,7 @@ module "nfs_vm" {
 }
 
 # module "protonmail_bridge_lxc" {
-#   source        = "./modules/ubuntu_cont"
+#   source        = "../modules/proxmox/ubuntu_cont"
 #   node_name     = var.node_name
 #   ssh_pubkey    = var.dev_pubkey
 #   name          = "proton-bridge"

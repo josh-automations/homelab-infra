@@ -221,12 +221,13 @@ When the user requests a durable behavior change, record it here or in the relev
 
 Homelab on a single Proxmox node (`pve`): OpenTofu provisions the VMs, Ansible configures them and deploys services.
 
-- **VM provisioning** — declares the Proxmox VMs (ubuntu dev, docker prod, nfs) with cloud-init. Start: `opentofu/main.tofu`. Detail in ./opentofu.
+- **VM provisioning** — declares the Proxmox VMs (ubuntu dev, docker prod, nfs) with cloud-init. Start: `opentofu/proxmox/main.tofu`. Detail in ./opentofu/proxmox.
 - **Host configuration & service deployment** — playbooks that install Docker, NFS, and compose-based services (Gitea, Gitea runner, Nginx Proxy Manager, Portainer). Start: `ansible/inventory.yaml`. Detail in ./ansible.
 - **Remote access (Tunnel + WARP)** — public apps via Cloudflare Tunnel; internal services reachable only from enrolled WARP devices. Start: `opentofu/cloudflare/tunnel.tofu`. Detail in ./opentofu/cloudflare and ./ansible.
-- **Host bootstrap handoff** — cloud-init creates the `ansible` user with the dev SSH key that Ansible then connects as. Start: `opentofu/modules/userdata_generic/config/userdata_generic.yaml`. Files: `ansible/inventory.yaml`.
+- **Internal DNS** — `*.internal.joshquinto.com` names in OPNsense Unbound, generated from one catalog. Start: `opentofu/catalog/services.yaml`. Detail in ./opentofu/opnsense.
+- **Host bootstrap handoff** — cloud-init creates the `ansible` user with the dev SSH key that Ansible then connects as. Start: `opentofu/modules/proxmox/userdata_generic/config/userdata_generic.yaml`. Files: `ansible/inventory.yaml`.
 
 ## Child DOX Index
 
-- opentofu/ — OpenTofu root config for the Proxmox node (provider, encrypted B2 state backend, VM declarations), plus the separate Cloudflare root in opentofu/cloudflare.
+- opentofu/ — OpenTofu, one root per system (proxmox/, cloudflare/, opnsense/), shared modules, and the internal service catalog.
 - ansible/ — Ansible inventory, playbooks, and the config files they deploy to hosts.

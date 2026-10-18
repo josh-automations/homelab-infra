@@ -9,7 +9,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `init_ols_couchdb.sh`, and e
 ## Local Contracts
 - Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
 - Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `ansible-galaxy collection install community.docker community.crypto`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
-- Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/userdata_generic); `pve` and `opnsense` use `root`.
+- Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/proxmox/userdata_generic); `pve` and `opnsense` use `root`.
 - Hosts live under `*.internal.joshquinto.com`; group `webservers` = `docker_prod`.
 - Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external` (created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
 - Pin container image tags in compose files; never use `latest`.

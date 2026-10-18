@@ -1,0 +1,15 @@
+# Internal DNS names under `domain`, served by OPNsense Unbound.
+# hosts:    name -> LAN IP (Unbound host override).
+# services: name -> the host in `hosts` that serves it, usually through NPM there (Unbound host alias).
+domain: internal.joshquinto.com
+
+hosts:
+  pve: 192.168.3.15
+  printer: 192.168.1.205
+  docker: 192.168.7.22
+
+services:
+  nginx: docker
+  portainer: docker
+  backrest: docker
+  gitea: docker
