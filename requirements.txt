@@ -1,4 +1,4 @@
-# Ansible tooling for ./ansible. Collections (community.docker, community.crypto)
-# are installed separately with ansible-galaxy.
+# Ansible tooling for ./ansible. Collections are installed separately with
+# ansible-galaxy from ansible/requirements.yml.
 ansible-core==2.20.3
 ansible-lint==26.2.0

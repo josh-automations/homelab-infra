@@ -1,0 +1,42 @@
+- name: Install CD deploy user
+  hosts: docker_prod
+  become: true
+  vars:
+    DEPLOY_PUBKEY: "{{ lookup('ansible.builtin.env', 'DEPLOY_SSH_PUBKEY') }}"
+  tasks:
+    - name: Require deploy public key
+      ansible.builtin.assert:
+        that: DEPLOY_PUBKEY | length > 0
+        fail_msg: Set DEPLOY_SSH_PUBKEY to the public half of the CD deploy key
+    # No sudo on purpose. The docker group is still root-equivalent, so the
+    # private key belongs only in the homelab-infra repo's Gitea secrets.
+    - name: Create deploy user
+      ansible.builtin.user:
+        name: deploy
+        comment: CD Deploy User
+        shell: /bin/bash
+        groups:
+          - docker
+        append: true
+        password_lock: true
+    - name: Create SSH directory
+      ansible.builtin.file:
+        path: /home/deploy/.ssh
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: '0700'
+    - name: Authorize deploy key
+      ansible.builtin.copy:
+        dest: /home/deploy/.ssh/authorized_keys
+        content: "{{ DEPLOY_PUBKEY }}\n"
+        owner: deploy
+        group: deploy
+        mode: '0600'
+    - name: Create stacks directory
+      ansible.builtin.file:
+        path: /opt/stacks
+        state: directory
+        owner: deploy
+        group: deploy
+        mode: '0755'

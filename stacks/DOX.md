@@ -1,0 +1,22 @@
+# stacks
+
+## Purpose
+Compose stacks for applications, deployed by CD. One folder per stack.
+
+## Ownership
+Owns everything under stacks/ and the matching encrypted files in ../secrets/. Deployment logic is owned by ../ansible (`deploy_stack.yaml`). Bootstrap services (Gitea, runner, cloudflared, Nginx Proxy Manager, Portainer, WARP beacon) never go here: CD depends on them, so they stay in ../ansible/config.
+
+## Local Contracts
+- Each stack is `stacks/<name>/compose.yaml` plus any config files it bind-mounts with relative paths. `<name>` uses lowercase letters, digits, `-` and `_`.
+- The folder name becomes the Compose project name, so it must match the old Portainer stack name when migrating, or named volumes won't carry over.
+- A stack deploys to `/opt/stacks/<name>/` as user `deploy`.
+- Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault; they deploy as `.env` with mode `0600`.
+- Pin image tags; never use `latest`.
+- Add a `healthcheck` where the image allows it, or a failed start won't fail the deploy.
+- Deleting a file here doesn't delete it from the host.
+
+## Verification
+- `docker compose -f stacks/<name>/compose.yaml config --quiet`
+
+## Child DOX Index
+- (none)

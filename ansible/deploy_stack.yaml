@@ -1,0 +1,51 @@
+- name: Deploy stack
+  hosts: docker_prod
+  gather_facts: false
+  vars:
+    # Set here because the inventory's ansible_user overrides `-u`.
+    ansible_user: deploy
+    stack_src: "{{ playbook_dir }}/../stacks/{{ stack }}"
+    stack_secrets: "{{ playbook_dir }}/../secrets/{{ stack }}.env"
+    stack_dest: /opt/stacks/{{ stack }}
+    REGISTRY_USER: "{{ lookup('ansible.builtin.env', 'GITEA_REGISTRY_USER') }}"
+    REGISTRY_TOKEN: "{{ lookup('ansible.builtin.env', 'GITEA_REGISTRY_TOKEN') }}"
+  tasks:
+    - name: Require a valid stack
+      ansible.builtin.assert:
+        that:
+          - stack is defined
+          - stack is match('^[a-z0-9][a-z0-9_-]*$')
+          - (stack_src ~ '/compose.yaml') is file
+        fail_msg: Pass -e stack=<name> for a folder in ../stacks with a compose.yaml
+    - name: Log in to Gitea registry
+      community.docker.docker_login:
+        registry_url: gitea.internal.joshquinto.com
+        username: "{{ REGISTRY_USER }}"
+        password: "{{ REGISTRY_TOKEN }}"
+      no_log: true
+      when: REGISTRY_TOKEN | length > 0
+    - name: Create stack directory
+      ansible.builtin.file:
+        path: "{{ stack_dest }}"
+        state: directory
+        mode: '0755'
+    - name: Copy-over stack files
+      ansible.builtin.copy:
+        src: "{{ stack_src }}/"
+        dest: "{{ stack_dest }}/"
+        mode: preserve
+      register: stack_files
+    - name: Copy-over stack secrets
+      ansible.builtin.copy:
+        src: "{{ stack_secrets }}"
+        dest: "{{ stack_dest }}/.env"
+        mode: '0600'
+      register: stack_env
+      when: stack_secrets is file
+    # Compose can't see changes inside bind-mounted files, so force a recreate.
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ stack_dest }}"
+        recreate: "{{ 'always' if stack_files is changed or stack_env is changed else 'auto' }}"
+        wait: true
+        wait_timeout: 120

@@ -1,0 +1,72 @@
+name: Deploy Stacks
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - stacks/**
+      - secrets/*.env
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: Stack to redeploy
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Necessary to diff the pushed commits
+
+      - name: Install Ansible
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install -r requirements.txt
+          venv/bin/ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Write credentials
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$VAULT_PASSWORD" > ~/.vault_pass
+          chmod 600 ~/.ssh/deploy_key ~/.vault_pass
+
+      - name: Check connection
+        working-directory: ansible
+        run: |
+          ../venv/bin/ansible docker_prod -i inventory.yaml -m ansible.builtin.ping \
+            -e ansible_user=deploy --private-key ~/.ssh/deploy_key
+
+      - name: Deploy changed stacks
+        env:
+          INPUT_STACK: ${{ gitea.event.inputs.stack }}
+          BEFORE: ${{ gitea.event.before }}
+          AFTER: ${{ gitea.sha }}
+        run: |
+          if [ -n "$INPUT_STACK" ]; then
+            stacks="$INPUT_STACK"
+          else
+            stacks=$(git diff --name-only "$BEFORE" "$AFTER" -- stacks secrets \
+              | sed -E 's#^stacks/([^/]+)/.*#\1#; s#^secrets/(.+)\.env$#\1#' \
+              | sort -u | while read -r name; do
+                  # Skips deleted stacks and top-level files like stacks/DOX.md
+                  if [ -f "stacks/$name/compose.yaml" ]; then echo "$name"; fi
+                done)
+          fi
+          cd ansible
+          for stack in $stacks; do
+            echo "Deploying $stack"
+            ../venv/bin/ansible-playbook -i inventory.yaml deploy_stack.yaml \
+              -e "stack=$stack" \
+              --private-key ~/.ssh/deploy_key \
+              --vault-password-file ~/.vault_pass
+          done

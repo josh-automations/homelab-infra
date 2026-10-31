@@ -8,8 +8,9 @@ Owns the inventory, all `install_*.yaml` playbooks, `init_ols_couchdb.sh`, and e
 
 ## Local Contracts
 - Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
-- Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `ansible-galaxy collection install community.docker community.crypto`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
+- Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `venv/bin/ansible-galaxy collection install -r ansible/requirements.yml`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
 - Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/proxmox/userdata_generic); `pve` and `opnsense` use `root`.
+- CD connects as `deploy` (Docker access, no sudo), which owns `/opt/stacks/`. Bootstrap services stay in `/opt/<service>/` and are deployed by hand as `ansible`.
 - Hosts live under `*.internal.joshquinto.com`; group `webservers` = `docker_prod`.
 - Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external` (created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
 - Pin container image tags in compose files; never use `latest`.
@@ -26,6 +27,8 @@ Owns the inventory, all `install_*.yaml` playbooks, `init_ols_couchdb.sh`, and e
 - **Nginx Proxy Manager** — reverse proxy on 80/443, admin on 81. Start: `install_nginxpm.yaml`. Files: `config/nginxpm/compose.yaml`.
 - **Cloudflare Tunnel connector** — cloudflared for the tunnel defined in ../opentofu/cloudflare; needs env `CLOUDFLARE_TUNNEL_TOKEN` (`tofu output -raw tunnel_token`). Start: `install_cloudflared.yaml`. Files: `config/cloudflared/compose.yaml.j2`.
 - **WARP home beacon** — LAN-only nginx TLS endpoint on 3333 with a 10-year self-signed cert; prints the `home_network` values for ../opentofu/cloudflare. Start: `install_warp_beacon.yaml`. Files: `config/warp-beacon/`.
+- **CD deploy user** — `deploy` user and `/opt/stacks/` for CD; needs env `DEPLOY_SSH_PUBKEY`. Start: `install_deploy_user.yaml`.
+- **Stack deployment** — syncs one stack from ../stacks to `/opt/stacks/<name>/`, adds its vaulted secrets, and brings it up; takes `-e stack=<name>`, optional env `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`. Start: `deploy_stack.yaml`.
 - **Portainer** — Docker UI talking to the host over the TLS API. Start: `install_portainer.yaml`. Files: `config/portainer/compose.yaml`.
 - **Proton Mail Bridge** — installs bridge + `pass` keyring on host group `proton_bridge` (not yet in inventory). Start: `install_protonmail_bridge.yaml`. Files: `config/protonmail_bridge/README`.
 - **CouchDB init for Obsidian LiveSync** — standalone script configuring a CouchDB single node via REST; needs env `hostname`, `username`, `password` (optional `node`). Start: `init_ols_couchdb.sh`.
