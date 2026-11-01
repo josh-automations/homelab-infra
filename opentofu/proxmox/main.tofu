@@ -73,7 +73,7 @@ module "docker_prod_vm" {
   userdata_file_id = module.userdata_generic.id
   vm_id            = 120
   cpu_cores        = 4
-  memory           = 20480
+  memory           = 12288
   disk_size        = 100
   vlan_id          = var.prod_vlan
   startup_order    = 2
@@ -93,15 +93,14 @@ module "nfs_vm" {
   datastore_id     = "hdd"
 }
 
-# module "protonmail_bridge_lxc" {
-#   source        = "../modules/proxmox/ubuntu_cont"
-#   node_name     = var.node_name
-#   ssh_pubkey    = var.dev_pubkey
-#   name          = "proton-bridge"
-#   vm_id         = 410
-#   cpu_cores     = 1
-#   memory        = 512
-#   disk_size     = 4
-#   vlan_id       = var.prod_vlan
-#   startup_order = 1
-# }
+module "android_vm" {
+  source           = "../modules/proxmox/ubuntu_vm"
+  node_name        = var.node_name
+  name             = "android"
+  userdata_file_id = module.userdata_generic.id
+  vm_id            = 130
+  cpu_cores        = 4
+  memory           = 4096
+  disk_size        = 32
+  vlan_id          = var.dev_vlan
+}
