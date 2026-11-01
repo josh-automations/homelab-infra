@@ -221,7 +221,7 @@ When the user requests a durable behavior change, record it here or in the relev
 
 Homelab on a single Proxmox node (`pve`): OpenTofu provisions the VMs, Ansible configures them and deploys services.
 
-- **VM provisioning** — declares the Proxmox VMs (ubuntu dev, docker prod, nfs) with cloud-init. Start: `opentofu/proxmox/main.tofu`. Detail in ./opentofu/proxmox.
+- **VM provisioning** — declares the Proxmox VMs (ubuntu dev, docker prod, android, nfs) with cloud-init. Start: `opentofu/proxmox/main.tofu`. Detail in ./opentofu/proxmox.
 - **Host configuration & service deployment** — playbooks that install Docker, NFS, and compose-based services (Gitea, Gitea runner, Nginx Proxy Manager, Portainer). Start: `ansible/inventory.yaml`. Detail in ./ansible.
 - **Application stacks** — compose stacks and their config files, deployed by CD with Ansible; Portainer is a dashboard only. Start: `.gitea/workflows/deploy.yaml`. Files: `ansible/deploy_stack.yaml`. Detail in ./stacks and ./ansible.
 - **Remote access (Tunnel + WARP)** — public apps via Cloudflare Tunnel; internal services reachable only from enrolled WARP devices. Start: `opentofu/cloudflare/tunnel.tofu`. Detail in ./opentofu/cloudflare and ./ansible.

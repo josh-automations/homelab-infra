@@ -14,14 +14,14 @@ Owns every file in this folder. The list of internal names is owned by ../catalo
 - State key: `tf-state/opnsense.tfstate`.
 - Secrets: all in `.envrc`: B2 `AWS_*`, `OPNSENSE_URI`, `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET`, `TF_VAR_pbkdf2_passphrase`.
 - DNS model: each catalog `hosts` entry becomes a host override (A record). Each `services` entry becomes a host alias on its serving host's override. Add, rename or remove internal names in `../catalog/services.yaml`, never by hand in OPNsense.
-- Adopting entries created by hand in OPNsense: add the name to the catalog and its UUID to `imports.tofu`, then apply. `imports.tofu` may be emptied once its imports are applied.
+- Adopting entries created by hand in OPNsense: add the name to the catalog and its UUID to a temporary `imports.tofu`, then apply. Delete `imports.tofu` once its imports are applied.
 
 ## Verification
 - `tofu validate`, and review `tofu plan` before any apply.
 - After apply: `dig +short <name>.internal.joshquinto.com @192.168.1.1` returns the expected host IP.
 
 ## Feature Map
-- **Internal DNS** — Unbound host overrides and service aliases generated from the catalog. Start: `dns.tofu`. Files: `../catalog/services.yaml`, `imports.tofu`.
+- **Internal DNS** — Unbound host overrides and service aliases generated from the catalog. Start: `dns.tofu`. Files: `../catalog/services.yaml`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu`. Files: `variables.tofu`.
 
 ## Child DOX Index

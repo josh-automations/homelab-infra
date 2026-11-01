@@ -21,7 +21,6 @@ Owns `main.tofu`, `variables.tofu`, and `.terraform.lock.hcl`. Module internals 
 - **Docker prod VM** — Docker host for services (VM 120, prod VLAN). Start: `main.tofu` (`module "docker_prod_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **Android VM** — dedicated redroid host (VM 130, dev VLAN). Start: `main.tofu` (`module "android_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **NFS VM** — backup storage server on the `hdd` datastore (VM 400, prod VLAN). Start: `main.tofu` (`module "nfs_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
-- **Proton Mail Bridge LXC** — currently commented out. Start: `main.tofu` (`module "protonmail_bridge_lxc"`). Files: `../modules/proxmox/ubuntu_cont/`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu` (`terraform` block). Files: `variables.tofu`.
 
 ## Child DOX Index

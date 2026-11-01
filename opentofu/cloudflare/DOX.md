@@ -1,6 +1,6 @@
 # opentofu/cloudflare
 
-Sub-root: separate OpenTofu root with its own state, applied independently of ../ (Proxmox).
+Sub-root: separate OpenTofu root with its own state, applied independently of the other roots in ../.
 
 ## Purpose
 Cloudflare config: the cloudflared tunnel with its public hostnames, and Zero Trust device-restricted access to internal services over WARP.
