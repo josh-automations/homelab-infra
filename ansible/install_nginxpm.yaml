@@ -1,5 +1,5 @@
 - name: Install Nginx Proxy Manager
-  hosts: webservers
+  hosts: docker_prod
   tasks:
     - name: Create directory
       become: true
