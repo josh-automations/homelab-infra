@@ -39,11 +39,14 @@
 - name: Initialize Docker Network
   hosts: webservers
   tasks:
-    - name: Add external network
+    - name: Add shared networks
       community.docker.docker_network:
-        name: external
+        name: "{{ item }}"
         state: present
         appends: true
+      loop:
+        - external
+        - exposed
 
 - name: Configure Docker TCP connection
   hosts: webservers

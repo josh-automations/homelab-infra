@@ -8,7 +8,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 
 ## Local Contracts
 - Each stack is `stacks/<name>/compose.yaml` plus any config files it bind-mounts with relative paths. `<name>` uses lowercase letters, digits, `-` and `_`.
-- The folder name becomes the Compose project name, so it must match the old Portainer stack name when migrating, or named volumes won't carry over.
+- The folder name becomes the Compose project name. When migrating under a new name, pin each existing volume with `external: true` and `name:`, or the stack starts on new, empty volumes.
 - A stack deploys to `/opt/stacks/<name>/` as user `deploy`.
 - Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault; they deploy as `.env` with mode `0600`.
 - Pin image tags; never use `latest`.
@@ -20,6 +20,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 
 ## Feature Map
 - **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.
+- **Obsidian CouchDB** — two CouchDB instances for Obsidian LiveSync, reached through cloudflared on network `exposed`; needs `COUCHDB_PASSWORD_1` and `COUCHDB_PASSWORD_2`. Start: `obsidian-couchdb/compose.yaml`. Files: `../secrets/obsidian-couchdb.env`, `../ansible/init_ols_couchdb.sh`.
 
 ## Child DOX Index
 - (none)

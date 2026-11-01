@@ -1,0 +1,66 @@
+# External so a missing volume fails the deploy instead of creating an empty database.
+volumes:
+  data-1:
+    external: true
+    name: ols-couchdb_data-1
+  etc-1:
+    external: true
+    name: ols-couchdb_etc-1
+  data-2:
+    external: true
+    name: ols-couchdb_data-2
+  etc-2:
+    external: true
+    name: ols-couchdb_etc-2
+
+networks:
+  exposed:
+    external: true
+
+services:
+
+  # Celz
+  ols-couchdb-1:
+    image: couchdb:3.5.3
+    container_name: ols-couchdb-1
+    user: 5984:5984
+    environment:
+      - COUCHDB_USER=obsidian
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD_1}
+    volumes:
+      - data-1:/opt/couchdb/data
+      - etc-1:/opt/couchdb/etc/local.d
+    networks:
+      - default
+      - exposed
+    restart: unless-stopped
+    # A TCP check, because require_valid_user makes /_up return 401 without credentials.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5984"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  # Josh
+  ols-couchdb-2:
+    image: couchdb:3.5.3
+    container_name: ols-couchdb-2
+    user: 5984:5984
+    environment:
+      - COUCHDB_USER=obsidian
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD_2}
+    volumes:
+      - data-2:/opt/couchdb/data
+      - etc-2:/opt/couchdb/etc/local.d
+    networks:
+      - default
+      - exposed
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5984"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
