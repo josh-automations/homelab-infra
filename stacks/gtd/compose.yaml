@@ -1,0 +1,36 @@
+services:
+  gtdd:
+    image: gitea.internal.joshquinto.com/josh/gtd:1.11.0
+    container_name: gtdd
+    restart: unless-stopped
+
+    environment:
+      GTD_ADDR: ":8080"
+      # First run only. Passed in from the shell, never written to this file:
+      #   GTD_INITIAL_USER=me GTD_INITIAL_PASSWORD='...' docker compose up -d
+      # Once the account row exists both are ignored forever, so leaving them
+      # empty on every later `up` is correct — and keeps the password out of
+      # `docker inspect` and out of any backup of this directory.
+      GTD_INITIAL_USER: ${GTD_INITIAL_USER:-}
+      GTD_INITIAL_PASSWORD: ${GTD_INITIAL_PASSWORD:-}
+
+    volumes:
+      - gtd-data:/data
+
+    networks:
+      - default
+      - exposed
+
+    # The image already declares a HEALTHCHECK against /healthz.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  gtd-data:
+
+networks:
+  exposed:
+    external: true
