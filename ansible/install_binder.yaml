@@ -1,0 +1,48 @@
+- name: Load Android kernel modules for redroid
+  hosts: android_dev
+  become: true
+  tasks:
+    - name: Install kernel with extra modules
+      ansible.builtin.apt:
+        name:
+          - linux-image-generic  # tracks new kernels, so binder survives updates
+        state: present
+        update_cache: true
+    - name: Check for pending kernel update
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+    - name: Boot into current kernel
+      ansible.builtin.reboot:
+      when: reboot_required.stat.exists
+    - name: Set binder device options
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/redroid.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          options binder_linux devices=binder,hwbinder,vndbinder
+      notify: Reload kernel modules
+    - name: Load modules on boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/redroid.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          binder_linux
+          binfmt_misc
+      notify: Reload kernel modules
+    - name: Apply kernel modules
+      ansible.builtin.meta: flush_handlers
+    - name: Verify binder is loaded
+      ansible.builtin.stat:
+        path: /sys/module/binder_linux
+      register: binder_module
+      failed_when: not binder_module.stat.exists
+  handlers:
+    - name: Reload kernel modules
+      ansible.builtin.systemd:
+        name: systemd-modules-load
+        state: restarted
