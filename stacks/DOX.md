@@ -18,5 +18,8 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 ## Verification
 - `docker compose -f stacks/<name>/compose.yaml config --quiet`
 
+## Feature Map
+- **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.
+
 ## Child DOX Index
 - (none)
