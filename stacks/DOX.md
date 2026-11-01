@@ -13,6 +13,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 - Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault; they deploy as `.env` with mode `0600`.
 - Pin image tags; never use `latest`.
 - Add a `healthcheck` where the image allows it, or a failed start won't fail the deploy.
+- To disable a stack, commit `stacks/<name>/.disabled` containing the reason. Deploys then remove its containers and keep its volumes. Delete the file to re-enable it.
 - Deleting a file here doesn't delete it from the host.
 
 ## Verification
