@@ -20,6 +20,7 @@ services:
       GITEA_INSTANCE_URL: https://gitea.internal.joshquinto.com
       GITEA_RUNNER_REGISTRATION_TOKEN: {{ REGISTRATION_TOKEN }}
       GITEA_RUNNER_NAME: runner-prod-0
+      GITEA_RUNNER_JOB_CONTAINER_OPTIONS: --dns={{ ansible_facts["default_ipv4"]["gateway"] }}  # job containers can't resolve internal names otherwise; OPNsense is the gateway and DNS
     volumes:
       - data:/data              # Persistence for runner config and credentials
       - certs:/certs/client # Optional: if using TLS for the inner daemon
