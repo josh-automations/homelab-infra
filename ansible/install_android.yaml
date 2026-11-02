@@ -1,0 +1,56 @@
+- name: Allow Nginx Proxy Manager through the firewall
+  hosts: android_dev
+  become: true
+  vars:
+    catalog: "{{ lookup('ansible.builtin.file', '../opentofu/catalog/services.yaml') | from_yaml }}"
+  tasks:
+    - name: Allow SSH
+      ansible.builtin.command:
+        cmd: ufw allow 22/tcp
+      register: ufw_ssh
+      changed_when: "'Skipping' not in ufw_ssh.stdout"
+    - name: Allow ws-scrcpy from Nginx Proxy Manager only
+      ansible.builtin.command:
+        cmd: ufw allow from {{ catalog.hosts.docker }} to any port 8000 proto tcp
+      register: ufw_proxy
+      changed_when: "'Skipping' not in ufw_proxy.stdout"
+    - name: Check firewall status
+      ansible.builtin.command:
+        cmd: ufw status
+      register: ufw_status
+      changed_when: false
+      check_mode: false
+    - name: Enable firewall
+      ansible.builtin.command:
+        cmd: ufw --force enable
+      changed_when: true
+      when: "'Status: active' not in ufw_status.stdout"
+
+- name: Install Android
+  hosts: android_dev
+  tasks:
+    - name: Create directory
+      become: true
+      ansible.builtin.file:
+        path: /opt/android
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: '0755'
+    - name: Copy-over compose file
+      ansible.builtin.copy:
+        src: ./config/android/compose.yaml
+        dest: /opt/android/compose.yaml
+        owner: ansible
+        group: ansible
+        mode: '0644'
+    - name: Copy-over README
+      ansible.builtin.copy:
+        src: ./config/android/README.md
+        dest: /opt/android/README.md
+        owner: ansible
+        group: ansible
+        mode: '0644'
+    - name: Start docker compose
+      community.docker.docker_compose_v2:
+        project_src: /opt/android

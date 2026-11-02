@@ -22,6 +22,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `init_o
 ## Feature Map
 - **Docker engine + TLS remote API** — installs Docker, creates `external` and `exposed` networks, self-signed CA/cert, exposes TLS on tcp/2376. Start: `install_docker.yaml`. Files: `config/docker/daemon.json`.
 - **Android kernel modules** — installs and loads `binder_linux` and `binfmt_misc` on `android_dev` for redroid, and persists them across reboots and kernel updates. Start: `install_binder.yaml`.
+- **Android** — redroid plus ws-scrcpy on `android_dev`, with ufw limiting port 8000 to the `docker` catalog host. Uses host networking and localhost-only adb instead of network `external`. Run `install_binder.yaml` first; manual steps are in the README. Start: `install_android.yaml`. Files: `config/android/`.
 - **NFS backups share** — NFS server on `nfs_prod` exporting `/srv/data/backups`, mounted at `/mnt/backups` on webservers. Start: `install_nfs.yaml`. Files: `config/nfs/exports`.
 - **Gitea** — rootless Gitea server (SSH on 2222). Start: `install_gitea.yaml`. Files: `config/gitea/compose.yaml`.
 - **Gitea Actions runner** — dind-rootless act runner registered to Gitea. Start: `install_gitea_runner.yaml`. Files: `config/gitea-runner/compose.yaml.j2`.
