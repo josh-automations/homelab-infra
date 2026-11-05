@@ -13,6 +13,10 @@ services:
     image: docker.gitea.com/gitea:28.2.0-rootless
     container_name: gitea
     restart: always
+    environment:
+      # large registry pushes hit "database is locked" (SQLITE_BUSY) with the defaults
+      GITEA__database__SQLITE_JOURNAL_MODE: WAL
+      GITEA__database__SQLITE_TIMEOUT: 30000  # ms
     volumes:
       - data:/var/lib/gitea
       - config:/etc/gitea
