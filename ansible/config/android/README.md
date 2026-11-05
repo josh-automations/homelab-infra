@@ -12,13 +12,13 @@ Run these on the Android VM:
 cd /opt/android
 docker compose ps
 docker compose logs --tail 20
-docker exec ws-scrcpy adb devices    # expect 127.0.0.1:5555  device
+docker exec ws-scrcpy adb devices    # expect 127.0.0.1:15555  device
 ```
 
 ## 2. Open it from a PC
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 -L 5555:127.0.0.1:5555 ansible@android.dev.internal.joshquinto.com
+ssh -L 8000:127.0.0.1:8000 -L 5555:127.0.0.1:15555 ansible@android.dev.internal.joshquinto.com
 ```
 
 Open `http://localhost:8000`, choose the device and pick a player.
@@ -28,7 +28,7 @@ Open `http://localhost:8000`, choose the device and pick a player.
 Connect the phone by USB and copy the APKs from it:
 
 ```bash
-adb shell pm path com.superplanet.evilhunter    # adb pull each path it lists
+adb -d shell pm path com.superplanet.evilhunter    # -d means the USB device; adb -d pull each path it lists
 ```
 
 Disconnect the phone, keep the SSH tunnel open, and run this in the folder with the APKs:
@@ -50,12 +50,12 @@ If it runs slowly, check `docker stats`.
 
 ## 5. Add phone access
 
-1. **DNS:** add `android: docker` under `services` in `opentofu/catalog/services.yaml`, then apply `opentofu/opnsense`.
+1. **DNS:** in `opentofu/catalog/services.yaml`, the VM is `android` under `hosts` and the page is `eht: docker` under `services` (NPM serves it); apply `opentofu/opnsense`.
 2. **DHCP reservation:** in OPNsense, reserve the Android VM's current address (`192.168.5.147`).
 3. **Firewall:** in OPNsense, allow the Docker VM (`192.168.7.22`) to reach that address on TCP 8000.
-4. **Proxy host:** in Nginx Proxy Manager, point `android.internal.joshquinto.com` to `http://android.dev.internal.joshquinto.com:8000`. Turn on Websockets Support and the internal certificate.
+4. **Proxy host:** in Nginx Proxy Manager, point `eht.internal.joshquinto.com` to `http://android.internal.joshquinto.com:8000`. Turn on Websockets Support and the internal certificate.
 5. **Access List:** add one with a password to that proxy host. ws-scrcpy has no login of its own.
-6. **Connect:** turn on WARP on the phone and open `https://android.internal.joshquinto.com`. Use WebCodecs on Android Chrome, or Broadway or TinyH264 on iPhone.
+6. **Connect:** turn on WARP on the phone and open `https://eht.internal.joshquinto.com`. Use WebCodecs on Android Chrome, or Broadway or TinyH264 on iPhone.
 
 Never publish this through the Cloudflare Tunnel. Anyone who reaches it controls the device and the game account on it.
 

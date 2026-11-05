@@ -1,27 +1,28 @@
 services:
   android:
     container_name: android
-    image: gitea.internal.joshquinto.com/josh/redroid:11.0.0-ndk-litegapps-2026.11.1
+    image: gitea.internal.joshquinto.com/josh/redroid:14.0.0-houdini-litegapps-2026.11.1
     restart: unless-stopped
     privileged: true
     volumes:
       - ./data:/data
     ports:
-      - 127.0.0.1:5555:5555  # adb has no real auth; reach it through an SSH tunnel
+      - 127.0.0.1:15555:5555  # adb has no real auth, so localhost only; outside adb's 5555-5585 scan to avoid a duplicate device
     command:
       - androidboot.use_memfd=1
       - androidboot.redroid_width=720
       - androidboot.redroid_height=1280
       - androidboot.redroid_fps=15
+      - ro.dalvik.vm.native.bridge=libhoudini.so  # the base image defaults to libnb.so, which links to libndk_translation.so
 
   ws-scrcpy:
     container_name: ws-scrcpy
     image: gitea.internal.joshquinto.com/josh/ws-scrcpy:v0.9.0-josh.1
     restart: unless-stopped
-    network_mode: host  # reaches adb on 127.0.0.1:5555; port 8000 is limited by ufw
+    network_mode: host  # reaches adb on 127.0.0.1:15555; port 8000 is limited by ufw
     depends_on:
       - android
     command:
       - sh
       - -c
-      - 'until adb connect 127.0.0.1:5555 | grep -q "connected to"; do sleep 5; done; exec node index.js'
+      - 'until adb connect 127.0.0.1:15555 | grep -q "connected to"; do sleep 5; done; exec node index.js'
