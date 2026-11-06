@@ -1,5 +1,5 @@
 - name: Allow Nginx Proxy Manager through the firewall
-  hosts: android_dev
+  hosts: android_prod
   become: true
   vars:
     catalog: "{{ lookup('ansible.builtin.file', '../opentofu/catalog/services.yaml') | from_yaml }}"
@@ -27,7 +27,7 @@
       when: "'Status: active' not in ufw_status.stdout"
 
 - name: Install Android
-  hosts: android_dev
+  hosts: android_prod
   tasks:
     - name: Create directory
       become: true

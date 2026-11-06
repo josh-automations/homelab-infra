@@ -11,7 +11,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `init_o
 - Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `venv/bin/ansible-galaxy collection install -r ansible/requirements.yml`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
 - Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/proxmox/userdata_generic); `pve` and `opnsense` use `root`.
 - CD connects as `deploy` (Docker access, no sudo), which owns `/opt/stacks/`. Bootstrap services stay in `/opt/<service>/` and are deployed by hand as `ansible`.
-- Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_dev`).
+- Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_prod`).
 - Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external`; services published through cloudflared join `exposed` instead (both created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
 - Pin container image tags in compose files; never use `latest`.
 - Secrets come from the environment (e.g. `GITEA_RUNNER_REGISTER_TOKEN`), never committed. Files needing them are Jinja templates (`*.j2`) deployed with `ansible.builtin.template`.
@@ -21,8 +21,8 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `init_o
 
 ## Feature Map
 - **Docker engine + TLS remote API** — installs Docker, creates `external` and `exposed` networks, self-signed CA/cert, exposes TLS on tcp/2376. Start: `install_docker.yaml`. Files: `config/docker/daemon.json`.
-- **Android kernel modules** — installs and loads `binder_linux` and `binfmt_misc` on `android_dev` for redroid, and persists them across reboots and kernel updates. Start: `install_binder.yaml`.
-- **Android** — redroid plus ws-scrcpy on `android_dev`, with ufw limiting port 8000 to the `docker` catalog host. Uses host networking and localhost-only adb instead of network `external`. Run `install_binder.yaml` first; manual steps are in the README. Start: `install_android.yaml`. Files: `config/android/`.
+- **Android kernel modules** — installs and loads `binder_linux` and `binfmt_misc` on `android_prod` for redroid, and persists them across reboots and kernel updates. Start: `install_binder.yaml`.
+- **Android** — redroid plus ws-scrcpy on `android_prod`, with ufw limiting port 8000 to the `docker` catalog host. Uses host networking and localhost-only adb instead of network `external`. Run `install_binder.yaml` first; manual steps are in the README. Start: `install_android.yaml`. Files: `config/android/`.
 - **NFS backups share** — NFS server on `nfs_prod` exporting `/srv/data/backups`, mounted at `/mnt/backups` on webservers. Start: `install_nfs.yaml`. Files: `config/nfs/exports`.
 - **Gitea** — rootless Gitea server (SSH on 2222), SQLite in WAL mode with a 30 s lock timeout. Start: `install_gitea.yaml`. Files: `config/gitea/compose.yaml`.
 - **Gitea Actions runner** — dind-rootless act runner registered to Gitea. Start: `install_gitea_runner.yaml`. Files: `config/gitea-runner/compose.yaml.j2`.

@@ -1,6 +1,6 @@
 # Android (redroid + ws-scrcpy)
 
-`install_android.yaml` deploys this folder to `/opt/android/` on `android_dev`, opens the firewall and starts both containers. Run `install_binder.yaml` and `install_docker.yaml` before it.
+`install_android.yaml` deploys this folder to `/opt/android/` on `android_prod`, opens the firewall and starts both containers. Run `install_binder.yaml` and `install_docker.yaml` before it.
 
 The steps below are manual. Do them in order, and don't sign in with a real game account until step 4 passes.
 
@@ -18,7 +18,7 @@ docker exec ws-scrcpy adb devices    # expect 127.0.0.1:15555  device
 ## 2. Open it from a PC
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 -L 5555:127.0.0.1:15555 ansible@android.dev.internal.joshquinto.com
+ssh -L 8000:127.0.0.1:8000 -L 5555:127.0.0.1:15555 ansible@android.internal.joshquinto.com
 ```
 
 Open `http://localhost:8000`, choose the device and pick a player.
@@ -50,9 +50,9 @@ If it runs slowly, check `docker stats`.
 
 ## 5. Add phone access
 
-1. **DNS:** in `opentofu/catalog/services.yaml`, the VM is `android` under `hosts` and the page is `eht: docker` under `services` (NPM serves it); apply `opentofu/opnsense`.
-2. **DHCP reservation:** in OPNsense, reserve the Android VM's current address (`192.168.5.147`).
-3. **Firewall:** in OPNsense, allow the Docker VM (`192.168.7.22`) to reach that address on TCP 8000.
+1. **DNS:** in `opentofu/catalog/services.yaml`, the page is `eht: docker` under `services` (NPM serves it); apply `opentofu/opnsense`.
+2. **DHCP reservation:** in OPNsense, reserve the Android VM's prod VLAN address, and set it as `android` under `hosts` in the catalog.
+3. **Firewall:** nothing in OPNsense, since the Docker VM is on the same VLAN; ufw on the Android VM allows only the Docker VM on TCP 8000.
 4. **Proxy host:** in Nginx Proxy Manager, point `eht.internal.joshquinto.com` to `http://android.internal.joshquinto.com:8000`. Turn on Websockets Support and the internal certificate.
 5. **Access List:** add one with a password to that proxy host. ws-scrcpy has no login of its own.
 6. **Connect:** turn on WARP on the phone and open `https://eht.internal.joshquinto.com`. Use WebCodecs on Android Chrome, or Broadway or TinyH264 on iPhone.

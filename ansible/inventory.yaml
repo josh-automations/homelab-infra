@@ -2,8 +2,8 @@ all:
   hosts:
     ubuntu_dev:
       ansible_host: ubuntu.dev.internal.joshquinto.com
-    android_dev:
-      ansible_host: android.dev.internal.joshquinto.com
+    android_prod:
+      ansible_host: android.internal.joshquinto.com
     docker_prod:
       ansible_host: docker.internal.joshquinto.com
     pve:
@@ -21,4 +21,4 @@ docker:
   hosts:
     docker_prod:
     ubuntu_dev:
-    android_dev:
+    android_prod:

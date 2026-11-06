@@ -1,5 +1,5 @@
 - name: Load Android kernel modules for redroid
-  hosts: android_dev
+  hosts: android_prod
   become: true
   tasks:
     - name: Install kernel with extra modules

@@ -102,5 +102,5 @@ module "android_vm" {
   cpu_cores        = 4
   memory           = 4096
   disk_size        = 32
-  vlan_id          = var.dev_vlan
+  vlan_id          = var.prod_vlan
 }
