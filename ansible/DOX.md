@@ -4,7 +4,7 @@
 Configures the provisioned hosts and deploys services onto them with Ansible playbooks.
 
 ## Ownership
-Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `init_ols_couchdb.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
+Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update_servers.yaml`, `init_ols_couchdb.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
 
 ## Local Contracts
 - Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
@@ -31,6 +31,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `init_o
 - **WARP home beacon** — LAN-only nginx TLS endpoint on 3333 with a 10-year self-signed cert; prints the `home_network` values for ../opentofu/cloudflare. Start: `install_warp_beacon.yaml`. Files: `config/warp-beacon/`.
 - **CD deploy user** — `deploy` user and `/opt/stacks/` for CD; needs env `DEPLOY_SSH_PUBKEY`. Start: `install_deploy_user.yaml`.
 - **Stack deployment** — syncs one stack from ../stacks to `/opt/stacks/<name>/`, adds its vaulted secrets, and brings it up; takes `-e stack=<name>`, optional env `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`. Start: `deploy_stack.yaml`.
+- **Server updates** — apt update, upgrade, and dist-upgrade on every host except `opnsense`, one host at a time; reports hosts needing a reboot but does not reboot. Start: `update_servers.yaml`.
 - **Portainer** — Docker UI talking to the host over the TLS API. Start: `install_portainer.yaml`. Files: `config/portainer/compose.yaml`.
 - **Proton Mail Bridge** — installs bridge + `pass` keyring on host group `proton_bridge` (not yet in inventory). Start: `install_protonmail_bridge.yaml`. Files: `config/protonmail_bridge/README`.
 - **CouchDB init for Obsidian LiveSync** — standalone script configuring a CouchDB single node via REST; needs env `hostname`, `username`, `password` (optional `node`). Start: `init_ols_couchdb.sh`.
