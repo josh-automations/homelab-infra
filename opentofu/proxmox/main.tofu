@@ -77,6 +77,7 @@ module "docker_prod_vm" {
   disk_size        = 100
   vlan_id          = var.prod_vlan
   startup_order    = 2
+  firewall         = true
 }
 
 module "nfs_vm" {
@@ -91,6 +92,7 @@ module "nfs_vm" {
   vlan_id          = var.prod_vlan
   startup_order    = 0
   datastore_id     = "hdd"
+  firewall         = true
 }
 
 module "android_vm" {
@@ -103,4 +105,5 @@ module "android_vm" {
   memory           = 4096
   disk_size        = 32
   vlan_id          = var.prod_vlan
+  firewall         = true
 }

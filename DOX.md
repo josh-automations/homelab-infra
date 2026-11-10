@@ -225,6 +225,7 @@ Homelab on a single Proxmox node (`pve`): OpenTofu provisions the VMs, Ansible c
 - **Host configuration & service deployment** — playbooks that install Docker, NFS, and compose-based services (Gitea, Gitea runner, Nginx Proxy Manager, Portainer, Android). Start: `ansible/inventory.yaml`. Detail in ./ansible.
 - **Application stacks** — compose stacks and their config files, deployed by CD with Ansible; Portainer is a dashboard only. Start: `.gitea/workflows/deploy.yaml`. Files: `ansible/deploy_stack.yaml`. Detail in ./stacks and ./ansible.
 - **Remote access (Tunnel + WARP)** — public apps via Cloudflare Tunnel; internal services reachable only from enrolled WARP devices. Start: `opentofu/cloudflare/tunnel.tofu`. Detail in ./opentofu/cloudflare and ./ansible.
+- **Network policy** — OPNsense inter-VLAN rules (LAN open, DEV → internet + PROD, PROD → internet only) plus the Proxmox VM firewall for prod → prod. Start: `opentofu/catalog/networks.yaml`. Detail in ./opentofu/opnsense and ./opentofu/proxmox.
 - **Internal DNS** — `*.internal.joshquinto.com` names in OPNsense Unbound, generated from one catalog. Start: `opentofu/catalog/services.yaml`. Detail in ./opentofu/opnsense.
 - **Host bootstrap handoff** — cloud-init creates the `ansible` user with the dev SSH key that Ansible then connects as. Start: `opentofu/modules/proxmox/userdata_generic/config/userdata_generic.yaml`. Files: `ansible/inventory.yaml`.
 

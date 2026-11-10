@@ -60,3 +60,9 @@ variable "datastore_id" {
   description = "Datastore ID for the disk"
   default     = "local-zfs"
 }
+
+variable "firewall" {
+  type        = bool
+  description = "Enable the Proxmox firewall on the NIC. VM rules only apply when this is true."
+  default     = false
+}

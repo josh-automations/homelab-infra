@@ -1,0 +1,13 @@
+# Network segments, read by ../opnsense (firewall rules) and ../proxmox (prod VM firewall).
+# subnets: OPNsense interface -> its IPv4 subnet. Keys are OPNsense interface IDs.
+# private: everything that is not "the internet" (RFC1918).
+subnets:
+  lan: 192.168.1.0/24  # LAN
+  opt1: 192.168.3.0/24 # OPT1, Proxmox host
+  opt2: 192.168.5.0/24 # DEV, VLAN 10
+  opt3: 192.168.7.0/24 # PROD, VLAN 20
+
+private:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16

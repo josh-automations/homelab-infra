@@ -14,7 +14,7 @@ Owns every module folder below. Which guests exist and their sizing is owned by 
 - VMs import the Ubuntu 24.04 cloud image `noble-server-cloudimg-amd64.raw`; LXCs use template `ubuntu-24.04-standard_24.04-2_amd64.tar.zst`. Both must already exist on the node.
 
 ## Feature Map
-- **Ubuntu VM** — q35/OVMF VM with qemu agent, TPM, ballooning, cloud-init user+meta data. Start: `proxmox/ubuntu_vm/main.tofu`. Files: `proxmox/ubuntu_vm/variables.tofu`, `proxmox/metadata_base/`.
+- **Ubuntu VM** — q35/OVMF VM with qemu agent, TPM, ballooning, cloud-init user+meta data, and an optional NIC firewall flag (`firewall`). Exports the VM ID as `id`. Start: `proxmox/ubuntu_vm/main.tofu`. Files: `proxmox/ubuntu_vm/variables.tofu`, `proxmox/ubuntu_vm/outputs.tofu`, `proxmox/metadata_base/`.
 - **Ubuntu LXC container** — unprivileged nested container with optional extra mount points. Start: `proxmox/ubuntu_cont/main.tofu`. Files: `proxmox/ubuntu_cont/variables.tofu`.
 - **Generic cloud-init userdata** — uploads userdata that installs qemu-guest-agent and creates the passwordless-sudo `ansible` user with the given SSH key. Start: `proxmox/userdata_generic/main.tofu`. Files: `proxmox/userdata_generic/config/userdata_generic.yaml`, `proxmox/userdata_generic/outputs.tofu`. (`config/install_docker.sh` and `config/install_qemu_agent.sh` are not referenced by the module.)
 - **Per-host cloud-init metadata** — uploads a `local-hostname` metadata file per VM. Start: `proxmox/metadata_base/main.tofu`. Files: `proxmox/metadata_base/outputs.tofu`.

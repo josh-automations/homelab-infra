@@ -8,6 +8,7 @@ hosts:
   printer: 192.168.1.205
   docker: 192.168.7.22
   android: 192.168.7.147
+  nfs: 192.168.7.29
 
 services:
   nginx: docker

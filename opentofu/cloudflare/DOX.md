@@ -15,14 +15,14 @@ Owns every file in this folder. The cloudflared connector container is deployed 
 - Secrets: `cloudflare_api_token` and `pbkdf2_passphrase` go in env (`TF_VAR_*` in `.envrc`). Account values go in `cloudflare.tfvars`, copied from `cloudflare.tfvars.example`. Both are gitignored.
 - API token scopes: Account: Cloudflare Tunnel Edit, Zero Trust Edit, Access: Apps and Policies Edit; Zone: DNS Edit.
 - Access model:
-  - Internal services have **no public hostnames**. They are reachable only through `private_routes` (single-host CIDRs: NPM and LAN DNS, each with an allowed port list), and only from WARP devices enrolled with an `allowed_emails` address.
+  - Internal services have **no public hostnames**. They are reachable only through `private_routes` (single-host CIDRs: NPM and the PROD gateway DNS 192.168.7.1, each with an allowed port list), and only from WARP devices enrolled with an `allowed_emails` address.
   - Gateway network policies are evaluated in precedence order: block devices that fail the serial check (1000, only when `device_serials` is non-empty), allow owner emails on each route's `ports` (2000), block everything else on those hosts (3000).
   - The serial check blocks phones too: Android devices are blocked unless their serial is in `device_serials`. Leave `device_serials` empty to gate by enrollment and identity alone.
 - Prerequisite (dashboard, not managed here): Traffic Controls → Traffic Settings → "Allow Secure Web Gateway to proxy traffic" with TCP and UDP enabled. Private routing depends on it. `cloudflare_zero_trust_device_settings` rejects updates on this account, so it is left unmanaged.
 - Default device profile uses split-tunnel include mode with only `private_routes`. Local Domain Fallback sends `internal_domain` to `internal_dns_servers`.
 - `home_network` (optional): the LAN-only TLS beacon from `../../ansible/install_warp_beacon.yaml` (port 3333), which prints its `tls_sockaddr` and `sha256`. When a device can reach it, the "Home LAN" profile switches WARP to posture-only mode, so internal services keep working over the LAN during an internet outage. The beacon port must never be in any route's `ports`, or away-from-home devices would detect "home" through the tunnel.
 - Gateway expressions are normalized by the API. If `plan` shows a perpetual diff on `traffic`, `identity` or `device_posture`, match the code to the stored form.
-- Network prerequisite: cloudflared runs on `docker_prod`, so OPNsense must allow docker VM → each `private_routes` IP (DNS on 53/udp+tcp, NPM on 443).
+- Network prerequisite: cloudflared runs on `docker_prod`, so every `private_routes` IP must be reachable from prod. Keep DNS on the PROD gateway (allowed by ../opnsense `prod_dns`); prod → LAN is blocked.
 - Adopting an existing dashboard tunnel: import it before the first apply, then confirm `plan` shows no changes to it:
   - `tofu import -var-file=cloudflare.tfvars cloudflare_zero_trust_tunnel_cloudflared.this <account_id>/<tunnel_id>`
   - `tofu import -var-file=cloudflare.tfvars cloudflare_zero_trust_tunnel_cloudflared_config.this <account_id>/<tunnel_id>`

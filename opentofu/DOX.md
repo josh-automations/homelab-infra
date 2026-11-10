@@ -16,16 +16,18 @@ Owns `catalog/` and the conventions shared by every root. Each root (`proxmox/`,
   - `hosts` maps a name to its LAN IP.
   - `services` maps a name to a key in `hosts` (the host that serves it, usually through NPM).
   - Add or rename internal services here, not by hand on the consuming system.
+- `catalog/networks.yaml` holds the subnets per OPNsense interface ID and the `private` (RFC1918) ranges. ../opnsense and ../proxmox firewall rules read it.
 
 ## Verification
 - `tofu fmt -check -recursive` from this folder.
 - In each root: `tofu validate`, and review `tofu plan` before any apply.
 
 ## Feature Map
-- **Internal service catalog** — internal domain, host IPs, and which host serves each service. Start: `catalog/services.yaml`. Consumed by ./opnsense.
+- **Internal service catalog** — internal domain, host IPs, and which host serves each service. Start: `catalog/services.yaml`. Consumed by ./opnsense and ./proxmox.
+- **Network catalog** — subnets and private ranges for firewall rules. Start: `catalog/networks.yaml`. Consumed by ./opnsense and ./proxmox.
 
 ## Child DOX Index
-- proxmox/ — root (own state): Proxmox VMs on node `pve`.
+- proxmox/ — root (own state): Proxmox VMs on node `pve` and the prod VM firewall.
 - cloudflare/ — root (own state): Cloudflare Tunnel and Zero Trust WARP device access.
-- opnsense/ — root (own state): OPNsense Unbound DNS overrides generated from the catalog.
+- opnsense/ — root (own state): OPNsense Unbound DNS overrides and firewall rules, generated from the catalog.
 - modules/ — reusable modules, grouped by provider.

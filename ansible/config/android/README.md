@@ -52,7 +52,7 @@ If it runs slowly, check `docker stats`.
 
 1. **DNS:** in `opentofu/catalog/services.yaml`, the page is `eht: docker` under `services` (NPM serves it); apply `opentofu/opnsense`.
 2. **DHCP reservation:** in OPNsense, reserve the Android VM's prod VLAN address, and set it as `android` under `hosts` in the catalog.
-3. **Firewall:** nothing in OPNsense, since the Docker VM is on the same VLAN; ufw on the Android VM allows only the Docker VM on TCP 8000.
+3. **Firewall:** nothing in OPNsense, since the Docker VM is on the same VLAN. The Proxmox prod firewall (`opentofu/proxmox/firewall.tofu`) and ufw on the Android VM both allow only the Docker VM on TCP 8000.
 4. **Proxy host:** in Nginx Proxy Manager, point `eht.internal.joshquinto.com` to `http://android.internal.joshquinto.com:8000`. Turn on Websockets Support and the internal certificate.
 5. **Access List:** add one with a password to that proxy host. ws-scrcpy has no login of its own.
 6. **Connect:** turn on WARP on the phone and open `https://eht.internal.joshquinto.com`. Use WebCodecs on Android Chrome, or Broadway or TinyH264 on iPhone.
