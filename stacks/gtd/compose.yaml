@@ -1,6 +1,6 @@
 services:
   gtdd:
-    image: gitea.internal.joshquinto.com/josh/gtd:1.13.1
+    image: gitea.internal.joshquinto.com/josh/gtd:1.15.0
     container_name: gtdd
     restart: unless-stopped
 
