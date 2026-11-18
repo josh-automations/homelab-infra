@@ -15,7 +15,10 @@ locals {
   prod_vms = {
     docker = {
       vm_id = module.docker_prod_vm.id
-      allow = {}
+      allow = {
+        # NPM serves every internal site on 443, so this opens all of them to android, not just the registry.
+        "HTTPS (registry) from android" = { source = local.hosts.android, proto = "tcp", dport = "443" }
+      }
     }
     nfs = {
       vm_id = module.nfs_vm.id

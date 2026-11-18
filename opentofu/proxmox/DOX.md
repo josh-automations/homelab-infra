@@ -22,7 +22,7 @@ Owns `main.tofu`, `firewall.tofu`, `variables.tofu`, and `.terraform.lock.hcl`. 
 - **Docker prod VM** — Docker host for services (VM 120, prod VLAN). Start: `main.tofu` (`module "docker_prod_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **Android VM** — dedicated redroid host (VM 130, prod VLAN). Start: `main.tofu` (`module "android_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **NFS VM** — backup storage server on the `hdd` datastore (VM 400, prod VLAN). Start: `main.tofu` (`module "nfs_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
-- **Prod VM firewall** — default-deny prod → prod, with per-VM exceptions (docker → nfs 2049, docker → android 8000). Start: `firewall.tofu`. Files: `../catalog/networks.yaml`, `../catalog/services.yaml`.
+- **Prod VM firewall** — default-deny prod → prod, with per-VM exceptions (docker → nfs 2049, docker → android 8000, android → docker 443 for image pulls). Start: `firewall.tofu`. Files: `../catalog/networks.yaml`, `../catalog/services.yaml`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu` (`terraform` block). Files: `variables.tofu`.
 
 ## Child DOX Index
