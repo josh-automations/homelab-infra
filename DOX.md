@@ -228,6 +228,7 @@ Homelab on a single Proxmox node (`pve`): OpenTofu provisions the VMs, Ansible c
 - **Network policy** — OPNsense inter-VLAN rules (LAN open, DEV → internet + PROD, PROD → internet only) plus the Proxmox VM firewall for prod → prod. Start: `opentofu/catalog/networks.yaml`. Detail in ./opentofu/opnsense and ./opentofu/proxmox.
 - **Internal DNS** — `*.internal.joshquinto.com` names in OPNsense Unbound, generated from one catalog. Start: `opentofu/catalog/services.yaml`. Detail in ./opentofu/opnsense.
 - **Host bootstrap handoff** — cloud-init creates the `ansible` user with the dev SSH key that Ansible then connects as. Start: `opentofu/modules/proxmox/userdata_generic/config/userdata_generic.yaml`. Files: `ansible/inventory.yaml`.
+- **Image vulnerability scan** — finds every image in `stacks/*/compose.yaml` and `ansible/config/*/compose.yaml[.j2]`, flags any not pinned to a version (no tag, `latest`, or a tag with no digit), and runs `trivy image` on each; `-l` lists images and their pin status without scanning. Private registry auth comes from env `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`, or from `docker login`. Start: `scripts/trivy_scan.sh`.
 
 ## Child DOX Index
 
