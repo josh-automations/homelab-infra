@@ -62,7 +62,7 @@ module "ubuntu_dev_vm" {
   cpu_cores        = 2
   cpu_limit        = 32
   memory           = 8192
-  disk_size        = 40
+  disk_size        = 120
   vlan_id          = var.dev_vlan
 }
 
