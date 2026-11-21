@@ -1,1 +1,116 @@
 # homelab-infra
+
+Infrastructure as code for a single-node Proxmox homelab.
+
+- **OpenTofu** provisions the VMs and configures Cloudflare and OPNsense.
+- **Ansible** configures the hosts and deploys the core services.
+- **Gitea Actions** deploys application stacks whenever they change on `master`.
+
+## What it runs
+
+| Host (`*.internal.joshquinto.com`) | VM ID | VLAN | Role |
+|---|---|---|---|
+| `ubuntu.dev` | 100 | dev (10) | Development box |
+| `docker` | 120 | prod (20) | Docker host for Gitea, the Actions runner, Nginx Proxy Manager, Portainer, cloudflared and the CD stacks |
+| `android` | 130 | prod (20) | redroid + ws-scrcpy |
+| `nfs` | 400 | prod (20) | NFS backup share, mounted at `/mnt/backups` |
+
+The Proxmox node (`pve`) and the OPNsense firewall (`opnsense`) are managed too, but not provisioned here.
+
+**Network.** LAN can reach everything. DEV can reach the internet and PROD. PROD can reach only the internet. The Proxmox VM firewall denies prod → prod traffic by default, with explicit exceptions.
+
+**Remote access.** Public apps are served through a Cloudflare Tunnel. Internal services have no public hostnames. They resolve under `internal.joshquinto.com` through OPNsense Unbound and are reachable only from enrolled Cloudflare WARP devices.
+
+## Repository layout
+
+```
+opentofu/
+  proxmox/      VMs on node pve, plus the prod VM firewall
+  cloudflare/   Tunnel, WARP device enrollment, Gateway policies
+  opnsense/     Unbound DNS overrides and inter-VLAN firewall rules
+  modules/      Reusable Proxmox modules (VM, LXC, cloud-init)
+  catalog/      Shared data: internal DNS names (services.yaml), subnets (networks.yaml)
+ansible/        Inventory, install_*.yaml playbooks, deploy_stack.yaml, config/ files
+stacks/         Application compose stacks deployed by CD (one folder per stack)
+secrets/        Ansible Vault–encrypted .env files for stacks
+scripts/        trivy_scan.sh, which scans every image the repo uses
+.gitea/         CD workflow
+```
+
+Each folder has a `DOX.md` that holds its rules, commands and feature map. **Read the `DOX.md` before changing anything in a folder.** The root [DOX.md](DOX.md) is the entry point.
+
+## Prerequisites
+
+- [OpenTofu](https://opentofu.org/)
+- Python 3, for Ansible:
+  ```sh
+  python3 -m venv venv
+  venv/bin/pip install -r requirements.txt
+  venv/bin/ansible-galaxy collection install -r ansible/requirements.yml
+  ```
+- A Backblaze B2 bucket (`homelab-infra`) for OpenTofu state. Each root has its own state key and enforces client-side state encryption.
+- On the Proxmox node: the Ubuntu 24.04 cloud image and LXC template (see [opentofu/modules/DOX.md](opentofu/modules/DOX.md)).
+
+Secrets are never committed. OpenTofu reads them from each root's `*.tfvars` or `.envrc`. Ansible reads them from environment variables. Stack secrets live in `secrets/` and are encrypted with Ansible Vault. Each folder's `DOX.md` lists what it needs.
+
+## Usage
+
+### OpenTofu
+
+Each root is applied on its own, from its folder:
+
+```sh
+cd opentofu/proxmox      # or cloudflare/, opnsense/
+tofu init
+tofu plan                # cloudflare: add -var-file=cloudflare.tfvars
+tofu apply
+```
+
+Add or rename internal DNS names in `opentofu/catalog/services.yaml`, then apply `opnsense/`. Don't edit them by hand in OPNsense.
+
+### Ansible
+
+Run playbooks from `ansible/`:
+
+```sh
+cd ansible
+../venv/bin/ansible-playbook -i inventory.yaml install_docker.yaml   # run first on Docker hosts
+../venv/bin/ansible-playbook -i inventory.yaml install_<service>.yaml
+../venv/bin/ansible-playbook -i inventory.yaml update_servers.yaml   # apt upgrade on all hosts
+```
+
+### Bootstrap order
+
+1. `opentofu/proxmox`: create the VMs. Cloud-init adds the `ansible` user with the dev SSH key.
+2. `opentofu/opnsense`: internal DNS and firewall rules. Apply from a LAN host.
+3. Ansible: `install_docker.yaml`, `install_nfs.yaml`, then the core services (`install_gitea.yaml`, `install_gitea_runner.yaml`, `install_nginxpm.yaml`, `install_portainer.yaml`, `install_deploy_user.yaml`).
+4. `opentofu/cloudflare`, then `install_cloudflared.yaml` with `CLOUDFLARE_TUNNEL_TOKEN` set from `tofu output -raw tunnel_token`.
+5. Optional: `install_binder.yaml` then `install_android.yaml`, and `install_warp_beacon.yaml` for LAN-only WARP fallback.
+
+### Application stacks (CD)
+
+On a push to `master` that changes `stacks/**` or `secrets/*.env`, [.gitea/workflows/deploy.yaml](.gitea/workflows/deploy.yaml) runs `ansible/deploy_stack.yaml` for each changed stack. Each stack is deployed to `/opt/stacks/<name>/` on `docker` as the `deploy` user. To redeploy one stack by hand, trigger the workflow with its `stack` input.
+
+To add a stack:
+
+1. Create `stacks/<name>/compose.yaml`. Pin image tags and add a `healthcheck`.
+2. If it needs secrets, add `secrets/<name>.env` encrypted with `ansible-vault encrypt`.
+3. Push to `master`.
+
+To disable a stack, commit `stacks/<name>/.disabled` containing the reason. See [stacks/DOX.md](stacks/DOX.md) for the full rules.
+
+The core services (Gitea, the runner, cloudflared, NPM, Portainer) are deployed by hand with Ansible, not by CD, because CD depends on them.
+
+## Image scanning
+
+```sh
+scripts/trivy_scan.sh          # scan every image for HIGH/CRITICAL vulnerabilities
+scripts/trivy_scan.sh -l       # list images and whether each is pinned
+scripts/trivy_scan.sh -h       # all options
+```
+
+The script flags any image that isn't pinned to a version. To pull from the private Gitea registry, set `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`, or run `docker login` first.
+
+## License
+
+[MIT](LICENSE)
