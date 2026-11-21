@@ -22,7 +22,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 ## Feature Map
 - **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.
 - **Obsidian CouchDB** — two CouchDB instances for Obsidian LiveSync, reached through cloudflared on network `exposed`; needs `COUCHDB_PASSWORD_1` and `COUCHDB_PASSWORD_2`. Start: `obsidian-couchdb/compose.yaml`. Files: `../secrets/obsidian-couchdb.env`, `../ansible/init_ols_couchdb.sh`.
-- **GTD** — self-built GTD app, reached through cloudflared on network `exposed`. Start: `gtd/compose.yaml`.
+- **GTD** — self-built GTD app plus SilverBullet notes (gtdd hands references off as pages into the shared `notes` volume), both reached through cloudflared on network `exposed`; needs `SB_USER`. Start: `gtd/compose.yaml`. Files: `../secrets/gtd.env`.
 
 ## Child DOX Index
 - (none)
