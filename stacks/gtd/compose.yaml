@@ -36,7 +36,7 @@ services:
 
   # Notes app that GTD references are handed off to (GTD 1.20.0+).
   silverbullet:
-    image: ghcr.io/silverbulletmd/silverbullet:2.12.1
+    image: ghcr.io/silverbulletmd/silverbullet:2.12.1-slim
     container_name: silverbullet
     restart: unless-stopped
     # gtdd must mount a fresh `notes` volume first so it takes the image's
