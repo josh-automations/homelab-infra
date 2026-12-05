@@ -1,0 +1,40 @@
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.63.23
+    container_name: filebrowser
+    hostname: filebrowser
+    restart: unless-stopped
+    # The image runs as uid 1000, which owns /srv/data/media on the nfs VM
+    # (ansible/install_nfs.yaml), so uploads are writable.
+
+    environment:
+      TZ: Asia/Manila
+
+    volumes:
+      # Users and settings: small named volumes, backed up by backrest.
+      - config:/config
+      - database:/database
+      # The Jellyfin media share (NFS on the docker host). A host bind mount,
+      # so it is never in a backup. Read-write: this is the upload path.
+      - /mnt/media:/srv
+
+    # NPM proxies filebrowser.internal.joshquinto.com to filebrowser:80; no
+    # published ports. Uploads are chunked, so NPM's body size limit is no issue.
+    networks:
+      - default
+      - external
+
+    # The image already declares a HEALTHCHECK (/healthcheck.sh).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  config:
+  database:
+
+networks:
+  external:
+    external: true

@@ -25,6 +25,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 - **Obsidian CouchDB** — two CouchDB instances for Obsidian LiveSync, reached through cloudflared on network `exposed`; needs `COUCHDB_PASSWORD_1` and `COUCHDB_PASSWORD_2`. Start: `obsidian-couchdb/compose.yaml`. Files: `../secrets/obsidian-couchdb.env`, `../ansible/init_ols_couchdb.sh`.
 - **GTD** — self-built GTD app plus SilverBullet notes (gtdd hands references off as pages into the shared `notes` volume), both reached through cloudflared on network `exposed`; needs `SB_USER`. Start: `gtd/compose.yaml`. Files: `../secrets/gtd.env`.
 - **Jellyfin** — media server at `jellyfin.internal.joshquinto.com` (NPM → `jellyfin:8096` on network `external`, with no published ports). Its config/metadata named volume is backed up. Media is the NFS bind mount `/mnt/media` at `/media` (read-only, never backed up). `/cache` is tmpfs. The admin account is created in the first-run web wizard. Start: `jellyfin/compose.yaml`.
+- **File Browser** — web upload/manage UI for the Jellyfin media share at `filebrowser.internal.joshquinto.com` (NPM → `filebrowser:80` on network `external`). It mounts `/mnt/media` read-write at `/srv` and runs as uid 1000, which owns the share. Users and settings live in named volumes, which are backed up. On first run, the `admin` password is printed in the container log. Start: `filebrowser/compose.yaml`.
 
 ## Child DOX Index
 - (none)

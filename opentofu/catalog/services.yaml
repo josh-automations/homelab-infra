@@ -17,3 +17,4 @@ services:
   gitea: docker
   eht: docker
   jellyfin: docker
+  filebrowser: docker

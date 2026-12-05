@@ -10,14 +10,16 @@
         update_cache: true
     - name: Create shared directories
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ item.path }}"
         state: directory
-        owner: root
-        group: root
+        owner: "{{ item.owner }}"
+        group: "{{ item.owner }}"
         mode: '0755'
       loop:
-        - /srv/data/backups
-        - /srv/data/media
+        - { path: /srv/data/backups, owner: 0 }
+        # uid 1000 is the File Browser container user (stacks/filebrowser), which
+        # uploads media here; Jellyfin runs as root and only reads.
+        - { path: /srv/data/media, owner: 1000 }
     - name: Start nfs server
       ansible.builtin.systemd:
         name: nfs-kernel-server
