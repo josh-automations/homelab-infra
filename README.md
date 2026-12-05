@@ -13,7 +13,7 @@ Infrastructure as code for a single-node Proxmox homelab.
 | `ubuntu.dev` | 100 | dev (10) | Development box |
 | `docker` | 120 | prod (20) | Docker host for Gitea, the Actions runner, Nginx Proxy Manager, Portainer, cloudflared and the CD stacks |
 | `android` | 130 | prod (20) | redroid + ws-scrcpy |
-| `nfs` | 400 | prod (20) | NFS backup share, mounted at `/mnt/backups` |
+| `nfs` | 400 | prod (20) | NFS shares on `docker`: backups at `/mnt/backups`, Jellyfin media at `/mnt/media` |
 
 The Proxmox node (`pve`) and the OPNsense firewall (`opnsense`) are managed too, but not provisioned here.
 

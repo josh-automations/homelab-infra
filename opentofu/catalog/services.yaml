@@ -16,3 +16,4 @@ services:
   backrest: docker
   gitea: docker
   eht: docker
+  jellyfin: docker

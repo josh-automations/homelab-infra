@@ -15,6 +15,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 - Add a `healthcheck` where the image allows it, or a failed start won't fail the deploy.
 - To disable a stack, commit `stacks/<name>/.disabled` containing the reason. Deploys then remove its containers and keep its volumes. Delete the file to re-enable it.
 - Deleting a file here doesn't delete it from the host.
+- Backrest backs up every Docker volume (`/var/lib/docker/volumes`) but no host bind mount. Keep state worth restoring in named volumes, and bulk data that must not be backed up in host paths. An image-declared `VOLUME` you don't map becomes an anonymous volume and gets backed up too: override it (e.g. `tmpfs`).
 
 ## Verification
 - `docker compose -f stacks/<name>/compose.yaml config --quiet`
@@ -23,6 +24,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 - **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.
 - **Obsidian CouchDB** — two CouchDB instances for Obsidian LiveSync, reached through cloudflared on network `exposed`; needs `COUCHDB_PASSWORD_1` and `COUCHDB_PASSWORD_2`. Start: `obsidian-couchdb/compose.yaml`. Files: `../secrets/obsidian-couchdb.env`, `../ansible/init_ols_couchdb.sh`.
 - **GTD** — self-built GTD app plus SilverBullet notes (gtdd hands references off as pages into the shared `notes` volume), both reached through cloudflared on network `exposed`; needs `SB_USER`. Start: `gtd/compose.yaml`. Files: `../secrets/gtd.env`.
+- **Jellyfin** — media server at `jellyfin.internal.joshquinto.com` (NPM → `jellyfin:8096` on network `external`, with no published ports). Its config/metadata named volume is backed up. Media is the NFS bind mount `/mnt/media` at `/media` (read-only, never backed up). `/cache` is tmpfs. The admin account is created in the first-run web wizard. Start: `jellyfin/compose.yaml`.
 
 ## Child DOX Index
 - (none)

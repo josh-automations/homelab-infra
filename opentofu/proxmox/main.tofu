@@ -88,7 +88,7 @@ module "nfs_vm" {
   vm_id            = 400
   cpu_cores        = 2
   memory           = 1024
-  disk_size        = 200
+  disk_size        = 1000
   vlan_id          = var.prod_vlan
   startup_order    = 0
   datastore_id     = "hdd"

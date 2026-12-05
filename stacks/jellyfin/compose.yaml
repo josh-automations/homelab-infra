@@ -1,0 +1,44 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:10.11.11
+    container_name: jellyfin
+    hostname: jellyfin
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Manila
+      # Clients connect through NPM, not to the container's bridge IP.
+      JELLYFIN_PublishedServerUrl: https://jellyfin.internal.joshquinto.com
+
+    volumes:
+      # Database, library metadata, artwork, users, watch state: a named
+      # volume, so backrest (which reads /var/lib/docker/volumes) backs it up.
+      - config:/config
+      # Media lives on the nfs VM (mounted by ansible/install_nfs.yaml). A host
+      # bind mount, so it is never in a backup. Jellyfin only reads it.
+      - /mnt/media:/media:ro
+
+    # The image declares /cache as a VOLUME; without this it would become an
+    # anonymous volume under /var/lib/docker/volumes and get backed up. It only
+    # holds transcodes and resized images, which Jellyfin regenerates.
+    tmpfs:
+      - /cache:size=4g
+
+    # NPM proxies jellyfin.internal.joshquinto.com to jellyfin:8096; no published ports.
+    networks:
+      - default
+      - external
+
+    # The image already declares a HEALTHCHECK against /health.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  config:
+
+networks:
+  external:
+    external: true

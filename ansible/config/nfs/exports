@@ -1,1 +1,2 @@
 /srv/data/backups     *.internal.joshquinto.com(rw,sync,subtree_check,no_root_squash)
+/srv/data/media       *.internal.joshquinto.com(rw,sync,subtree_check,no_root_squash)

@@ -8,13 +8,16 @@
           - nfs-kernel-server
         state: present
         update_cache: true
-    - name: Create backup directory
+    - name: Create shared directories
       ansible.builtin.file:
-        path: /srv/data/backups
+        path: "{{ item }}"
         state: directory
         owner: root
         group: root
         mode: '0755'
+      loop:
+        - /srv/data/backups
+        - /srv/data/media
     - name: Start nfs server
       ansible.builtin.systemd:
         name: nfs-kernel-server
@@ -30,8 +33,9 @@
       ansible.builtin.command:
         cmd: exportfs -a
 
-- name: Install NFS client
-  hosts: webservers
+# docker_prod is the only host the Proxmox firewall lets reach nfs:2049.
+- name: Mount NFS shares
+  hosts: docker_prod
   become: true
   tasks:
     - name: Install required package
@@ -40,21 +44,22 @@
           - nfs-common
         state: present
         update_cache: true
-
-- name: Add backups share
-  hosts: webservers
-  become: true
-  tasks:
-    - name: Create backup directory
+    - name: Create mount points
       ansible.builtin.file:
-        path: /mnt/backups
+        path: "{{ item.path }}"
         state: directory
         owner: root
         group: root
         mode: '0755'
-    - name: Mount backups share
-      ansible.builtin.mount:
-        path: /mnt/backups
-        src: nfs.internal.joshquinto.com:/srv/data/backups
+      loop: "{{ nfs_shares }}"
+    - name: Mount shares
+      ansible.posix.mount:
+        path: "{{ item.path }}"
+        src: "nfs.internal.joshquinto.com:{{ item.src }}"
         fstype: nfs
         state: mounted
+      loop: "{{ nfs_shares }}"
+  vars:
+    nfs_shares:
+      - { path: /mnt/backups, src: /srv/data/backups }
+      - { path: /mnt/media, src: /srv/data/media }
