@@ -1,0 +1,58 @@
+#!/bin/sh
+# globe-probe: fail the GLOBE gateway while Globe serves its top-up captive portal.
+# Managed by Ansible (homelab-infra ansible/install_globe_probe.yaml); do not edit on the host.
+#
+# Globe without load still answers ICMP, so dpinger keeps GLOBE up. This loop fetches an HTTPS
+# URL on a literal IP that is statically routed via Globe (a portal can't fake the certificate).
+# After FAIL_AFTER failures in a row it adds MONITOR_IP to the pf table TABLE; a floating rule
+# then blocks ICMP to it, dpinger sees loss and the gateway group fails over. After
+# RECOVER_AFTER successes in a row it removes the entry again. Probes start every INTERVAL
+# seconds on a fixed schedule, so a slow (timed-out) probe does not stretch detection time.
+
+PROBE_IP="{{ globe_probe_ip }}"
+MONITOR_IP="{{ globe_monitor_ip }}"
+TABLE="globe_captive"
+INTERVAL={{ globe_probe_interval }}
+TIMEOUT={{ globe_probe_timeout }}
+FAIL_AFTER={{ globe_probe_fail_after }}
+RECOVER_AFTER={{ globe_probe_recover_after }}
+
+log() { logger -t globe-probe "$*"; }
+
+probe() {
+	/usr/local/bin/curl -s --max-time "$TIMEOUT" "https://$PROBE_IP/cdn-cgi/trace" 2>/dev/null \
+		| grep -qx "h=$PROBE_IP"
+}
+
+mark_bad() {
+	/sbin/pfctl -q -t "$TABLE" -T add "$MONITOR_IP"
+	# dpinger's ping state would otherwise bypass the new block rule.
+	/sbin/pfctl -q -k 0.0.0.0/0 -k "$MONITOR_IP"
+	state=bad
+	log "Globe probe failed $fails times in a row: blocking monitor $MONITOR_IP, GLOBE will go down"
+}
+
+mark_good() {
+	/sbin/pfctl -q -t "$TABLE" -T delete "$MONITOR_IP"
+	state=good
+	log "Globe probe passed $oks times in a row: unblocking monitor $MONITOR_IP, GLOBE will come back"
+}
+
+if /sbin/pfctl -q -t "$TABLE" -T test "$MONITOR_IP" 2>/dev/null; then state=bad; else state=good; fi
+fails=0
+oks=0
+log "started (state=$state, probe=$PROBE_IP, monitor=$MONITOR_IP)"
+
+next=$(date +%s)
+while :; do
+	next=$((next + INTERVAL))
+	if probe; then
+		oks=$((oks + 1)); fails=0
+	else
+		fails=$((fails + 1)); oks=0
+	fi
+	if [ "$state" = good ] && [ "$fails" -ge "$FAIL_AFTER" ]; then mark_bad; fi
+	if [ "$state" = bad ] && [ "$oks" -ge "$RECOVER_AFTER" ]; then mark_good; fi
+	now=$(date +%s)
+	if [ "$now" -lt "$next" ]; then sleep $((next - now)); else next=$now; fi
+done

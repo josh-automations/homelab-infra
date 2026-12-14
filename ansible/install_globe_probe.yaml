@@ -1,0 +1,44 @@
+# Globe captive-portal failover probe on OPNsense. Needs the globe_captive alias, the floating
+# block rule and the probe route from ../opentofu/opnsense (globe_probe.tofu) applied first.
+- name: Install globe-probe on OPNsense
+  hosts: opnsense
+  vars:
+    ansible_python_interpreter: /usr/local/bin/python3
+    # Must match local.globe_probe_ip in ../opentofu/opnsense/globe_probe.tofu.
+    globe_probe_ip: "1.0.0.1"
+    # Must match the GLOBE_WAN gateway's Monitor IP (System > Gateways > Configuration).
+    globe_monitor_ip: "8.8.4.4"
+    # Failover takes about interval x fail_after (~14 s) plus the GLOBE_WAN dpinger reaction
+    # (~3 s with Time period 10 s); recovery about interval x recover_after plus dpinger.
+    globe_probe_interval: 2
+    globe_probe_timeout: 2
+    globe_probe_fail_after: 7
+    globe_probe_recover_after: 2
+  tasks:
+    - name: Install probe script
+      ansible.builtin.template:
+        src: ./config/globe-probe/globe-probe.sh.j2
+        dest: /usr/local/sbin/globe-probe.sh
+        owner: root
+        group: wheel
+        mode: '0755'
+      notify: Restart globe-probe
+    - name: Install boot hook
+      ansible.builtin.copy:
+        src: ./config/globe-probe/50-globe-probe
+        dest: /usr/local/etc/rc.syshook.d/start/50-globe-probe
+        owner: root
+        group: wheel
+        mode: '0755'
+      notify: Restart globe-probe
+    - name: Ensure globe-probe is running
+      ansible.builtin.command: /usr/local/etc/rc.syshook.d/start/50-globe-probe
+      register: globe_probe_start
+      changed_when: "'started' in globe_probe_start.stdout"
+  handlers:
+    # Killing the daemon(8) supervisor also stops the script it runs.
+    - name: Restart globe-probe
+      ansible.builtin.shell: |
+        pkill -F /var/run/globe-probe.pid || true
+        sleep 2
+        /usr/local/etc/rc.syshook.d/start/50-globe-probe

@@ -6,11 +6,13 @@ locals {
   # Example: "dev-runner-ssh" = { destination = "192.168.5.140", protocol = "TCP", port = "22" }
   prod_exceptions = {}
 
-  # OPNsense interface IDs: lan = LAN, opt1 = OPT1 (Proxmox host), opt2 = DEV, opt3 = PROD, opt6 = GLOBEMonitor.
+  # OPNsense interface IDs: lan = LAN, opt1 = OPT1 (Proxmox host), opt2 = DEV, opt3 = PROD.
+  # interface = "" makes a floating rule (all interfaces).
   # Net tokens: "<if>" = interface net, "<if>ip" = interface address, "(self)" = every firewall address.
   # Rules are ordered by seq; order only matters within one interface.
   rule_defaults = {
     action      = "pass"
+    direction   = "in"
     ip_protocol = "inet"
     protocol    = "any"
     destination = "any"
@@ -25,8 +27,9 @@ locals {
       lan_allow_any  = { seq = 1, interface = "lan", ip_protocol = "inet46", description = "Default allow LAN to any rule" }
       opt1_allow_any = { seq = 21, interface = "opt1", ip_protocol = "inet46", description = "Default allow OPT1 to any rule" }
 
-      # GLOBEMonitor: policy-routed to the Globe uplink (pre-existing rule).
-      opt6_globe_route = { seq = 171, interface = "opt6", ip_protocol = "inet46", gateway = "GLOBE_WAN", description = "Route OPT6 to Globe GW" }
+      # Globe captive-portal failover: drops the gateway monitor's pings while globe-probe has the
+      # monitor IP in the globe_captive table, so dpinger marks GLOBE down. See globe_probe.tofu.
+      floating_globe_captive = { seq = 50, interface = "", direction = "out", action = "block", protocol = "ICMP", destination = opnsense_firewall_alias.globe_captive.name, description = "Fail GLOBE monitor while Globe is captive (globe-probe)" }
 
       # DEV: internet, dev and prod; no LAN, OPT1, MGMT or firewall management.
       dev_dns           = { seq = 100, interface = "opt2", protocol = "TCP/UDP", destination = "opt2ip", port = "53", description = "Allow DEV DNS to gateway" }
@@ -70,12 +73,12 @@ resource "opnsense_firewall_filter" "rule" {
   sequence    = each.value.seq
 
   interface = {
-    interface = [each.value.interface]
+    interface = each.value.interface == "" ? [] : [each.value.interface]
   }
 
   filter = {
     action      = each.value.action
-    direction   = "in"
+    direction   = each.value.direction
     ip_protocol = each.value.ip_protocol
     protocol    = each.value.protocol
     log         = each.value.log

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts globe-probe at boot (OPNsense runs every script in rc.syshook.d/start/).
+# Managed by Ansible (homelab-infra ansible/install_globe_probe.yaml); do not edit on the host.
+PIDFILE=/var/run/globe-probe.pid
+
+if [ -f "$PIDFILE" ] && pgrep -qF "$PIDFILE"; then
+	exit 0
+fi
+/usr/sbin/daemon -R 10 -P "$PIDFILE" -t globe-probe /usr/local/sbin/globe-probe.sh
+echo "globe-probe started"

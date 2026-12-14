@@ -3,7 +3,7 @@
 Sub-root: separate OpenTofu root with its own state, applied independently of the other roots in ../.
 
 ## Purpose
-OPNsense configuration: Unbound DNS host overrides and aliases for internal services, and the firewall filter rules.
+OPNsense configuration: Unbound DNS host overrides and aliases for internal services, the firewall filter rules, and the Globe captive-portal failover pieces (route, alias, floating rule).
 
 ## Ownership
 Owns every file in this folder. The list of internal names and the network subnets are owned by ../catalog (`services.yaml`, `networks.yaml`). Prod → prod filtering is owned by ../proxmox (`firewall.tofu`). Inherits all parent rules and adds the ones below.
@@ -14,7 +14,8 @@ Owns every file in this folder. The list of internal names and the network subne
 - State key: `tf-state/opnsense.tfstate`.
 - Secrets: all in `.envrc`: B2 `AWS_*`, `OPNSENSE_URI`, `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET`, `TF_VAR_pbkdf2_passphrase`.
 - DNS model: each catalog `hosts` entry becomes a host override (A record). Each `services` entry becomes a host alias on its serving host's override. Add, rename or remove internal names in `../catalog/services.yaml`, never by hand in OPNsense.
-- Firewall model: filter rules live only in `firewall.tofu` (`local.rule_specs`), never by hand in the GUI. Interface IDs: `lan` LAN, `opt1` OPT1 (Proxmox host), `opt2` DEV, `opt3` PROD, `opt6` GLOBEMonitor. Net tokens: `<if>` = interface net, `<if>ip` = interface address, `(self)` = every firewall address.
+- Firewall model: filter rules live only in `firewall.tofu` (`local.rule_specs`), never by hand in the GUI. Interface IDs: `lan` LAN, `opt1` OPT1 (Proxmox host), `opt2` DEV, `opt3` PROD. Net tokens: `<if>` = interface net, `<if>ip` = interface address, `(self)` = every firewall address. `interface = ""` makes a floating rule; `direction` defaults to `in`.
+- Globe failover coupling: `local.globe_probe_ip` in `globe_probe.tofu` must equal `globe_probe_ip` in `../../ansible/install_globe_probe.yaml`. The `globe_captive` alias is type `external`: its entries belong to the globe-probe script (pfctl), never to OpenTofu or the GUI.
 - Policy: "internet" means not in the `private_nets` alias (RFC1918). LAN and OPT1 may reach anything. DEV may reach the internet and PROD. PROD may reach only the internet. Both use only DNS/NTP on their own gateway. WAN, GLOBE and MGMT have no pass rules, so the default deny applies. Add prod → private-network exceptions to `local.prod_exceptions`.
 - `seq` orders rules within an interface: DEV 100–149, PROD 200–252 (exceptions get 210+).
 - Run applies from a LAN host: the anti-lockout rule lives only on LAN.
@@ -28,6 +29,7 @@ Owns every file in this folder. The list of internal names and the network subne
 ## Feature Map
 - **Internal DNS** — Unbound host overrides and service aliases generated from the catalog. Start: `dns.tofu`. Files: `../catalog/services.yaml`.
 - **Firewall rules** — inter-VLAN filter rules: LAN/OPT1 open, DEV → internet + PROD, PROD → internet only. Start: `firewall.tofu`. Files: `../catalog/networks.yaml`.
+- **Globe captive-portal failover** — static route pinning the probe IP to `GLOBE_WAN`, the external `globe_captive` alias, and a floating rule blocking ICMP to it so dpinger fails GLOBE while Globe serves its top-up portal. The probe itself is deployed by ../../ansible. Start: `globe_probe.tofu`. Files: `firewall.tofu`, `../../ansible/install_globe_probe.yaml`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu`. Files: `variables.tofu`.
 
 ## Child DOX Index
