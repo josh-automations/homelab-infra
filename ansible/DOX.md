@@ -18,6 +18,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 
 ## Verification
 - `ansible-playbook --syntax-check -i inventory.yaml <playbook>`; use `--check --diff` before applying where modules support it.
+- When adding or bumping an image under `config/`: `scripts/trivy_scan.sh <image-substring>` from the repo root. Report any CRITICAL or HIGH finding to the user before committing.
 
 ## Feature Map
 - **Docker engine + TLS remote API** — installs Docker, creates `external` and `exposed` networks, self-signed CA/cert, exposes TLS on tcp/2376. Start: `install_docker.yaml`. Files: `config/docker/daemon.json`.

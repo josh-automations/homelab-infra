@@ -19,6 +19,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 
 ## Verification
 - `docker compose -f stacks/<name>/compose.yaml config --quiet`
+- When adding or bumping an image: `scripts/trivy_scan.sh <image-substring>` from the repo root. Report any CRITICAL or HIGH finding to the user before committing, and prefer a tag that fixes it.
 
 ## Feature Map
 - **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.
