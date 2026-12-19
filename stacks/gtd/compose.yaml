@@ -1,6 +1,6 @@
 services:
   gtdd:
-    image: gitea.internal.joshquinto.com/josh/gtd:1.22.0
+    image: gitea.internal.joshquinto.com/josh/gtd:1.31.0
     container_name: gtdd
     restart: unless-stopped
 
@@ -13,15 +13,20 @@ services:
       # `docker inspect` and out of any backup of this directory.
       GTD_INITIAL_USER: ${GTD_INITIAL_USER:-}
       GTD_INITIAL_PASSWORD: ${GTD_INITIAL_PASSWORD:-}
-      # The image sets GTD_NOTES_INBOX=/notes/inbox; gtdd exits 1 if it can't
-      # write there. TZ makes a handed-off page's `captured` date local.
+      # The image sets GTD_NOTES_INBOX=/handoff/inbox; gtdd exits 1 if it
+      # can't write there or /handoff isn't a mounted volume. TZ makes a
+      # handed-off page's `captured` date local.
       TZ: Asia/Manila
 
     volumes:
       - gtd-data:/data
-      # Shared with silverbullet: each reference filed in Clarify is written
-      # as a page into inbox/ of the folder SilverBullet serves.
-      - notes:/notes
+      # Account and device tokens (auth.db), shared with strata so it signs
+      # in with the GTD login. The image declares /auth a VOLUME: leaving it
+      # unmapped would put the logins in an anonymous volume.
+      - auth:/auth
+      # Hand-off drop folder shared with strata: each reference filed in
+      # Clarify is written into inbox/, and stratad imports it as a page.
+      - handoff:/handoff
 
     networks:
       - default
@@ -34,18 +39,49 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Notes app that GTD references are handed off to (GTD 1.20.0+).
+  # Strata: the outliner, the same image with the stratad entrypoint. It
+  # signs in against gtdd's auth.db and never sees gtd.db. It imports GTD's
+  # references from the shared handoff volume every 30s.
+  strata:
+    image: gitea.internal.joshquinto.com/josh/gtd:1.31.0
+    container_name: strata
+    restart: unless-stopped
+    entrypoint: ["stratad"]
+    # stratad exits until gtdd has created the account in auth.db.
+    depends_on:
+      gtdd:
+        condition: service_healthy
+
+    environment:
+      STRATA_ADDR: ":8080"
+      STRATA_DB: /data/strata.db
+      STRATA_AUTH_DB: /auth/auth.db
+      # The image sets STRATA_HANDOFF=/handoff/inbox. TZ dates the export's
+      # zip name and a dropped file that carries no date.
+      TZ: Asia/Manila
+
+    volumes:
+      - strata-data:/data
+      - auth:/auth
+      - handoff:/handoff
+
+    networks:
+      - default
+      - exposed
+
+    # The image's HEALTHCHECK hits /healthz, which stratad also serves.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Legacy notes app. Nothing writes to it since 1.31.0; it stays up only
+  # until its pages are imported into Strata (`stratad import`), then goes.
   silverbullet:
     image: ghcr.io/silverbulletmd/silverbullet:2.12.1-slim
     container_name: silverbullet
     restart: unless-stopped
-    # gtdd must mount a fresh `notes` volume first so it takes the image's
-    # /notes ownership (uid 10001); SilverBullet then runs as the folder's
-    # owner, so both can edit every page. gtdd is healthy only once it has
-    # checked /notes/inbox is writable.
-    depends_on:
-      gtdd:
-        condition: service_healthy
 
     environment:
       # "user:password" from ../../secrets/gtd.env. Required: an empty value
@@ -69,6 +105,9 @@ services:
 
 volumes:
   gtd-data:
+  auth:
+  handoff:
+  strata-data:
   notes:
 
 networks:
