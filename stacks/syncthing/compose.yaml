@@ -24,10 +24,13 @@ services:
       - "22000:22000/tcp"
       - "22000:22000/udp"
 
-    # NPM proxies syncthing.internal.joshquinto.com to syncthing:8384 (the GUI).
+    # cloudflared serves the GUI publicly as syncthing.joshquinto.com ->
+    # syncthing:8384 (public_ingress in ../../opentofu/cloudflare), behind a
+    # Cloudflare Access login (access_apps there) and the GUI password. No
+    # internal NPM host.
     networks:
       - default
-      - external
+      - exposed
 
     # The image already declares a HEALTHCHECK against /rest/noauth/health.
     logging:
@@ -40,5 +43,5 @@ volumes:
   data:
 
 networks:
-  external:
+  exposed:
     external: true

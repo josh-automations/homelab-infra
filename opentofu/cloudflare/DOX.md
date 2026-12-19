@@ -3,7 +3,7 @@
 Sub-root: separate OpenTofu root with its own state, applied independently of the other roots in ../.
 
 ## Purpose
-Cloudflare config: the cloudflared tunnel with its public hostnames, and Zero Trust device-restricted access to internal services over WARP.
+Cloudflare config: the cloudflared tunnel with its public hostnames, Access login in front of selected public hostnames, and Zero Trust device-restricted access to internal services over WARP.
 
 ## Ownership
 Owns every file in this folder. The cloudflared connector container is deployed by ../../ansible (`install_cloudflared.yaml`). Inherits all parent rules and adds the ones below.
@@ -15,6 +15,7 @@ Owns every file in this folder. The cloudflared connector container is deployed 
 - Secrets: `cloudflare_api_token` and `pbkdf2_passphrase` go in env (`TF_VAR_*` in `.envrc`). Account values go in `cloudflare.tfvars`, copied from `cloudflare.tfvars.example`. Both are gitignored.
 - API token scopes: Account: Cloudflare Tunnel Edit, Zero Trust Edit, Access: Apps and Policies Edit; Zone: DNS Edit.
 - Access model:
+  - Public hostnames (`public_ingress`) are open to the internet unless listed in `access_apps`. Those get a self-hosted Access app whose only policy allows One-time PIN login from `emails` (default `allowed_emails`). Every admin GUI on a public hostname must be listed in `access_apps`.
   - Internal services have **no public hostnames**. They are reachable only through `private_routes` (single-host CIDRs: NPM and the PROD gateway DNS 192.168.7.1, each with an allowed port list), and only from WARP devices enrolled with an `allowed_emails` address.
   - Gateway network policies are evaluated in precedence order: block devices that fail the serial check (1000, only when `device_serials` is non-empty), allow owner emails on each route's `ports` (2000), block everything else on those hosts (3000).
   - The serial check blocks phones too: Android devices are blocked unless their serial is in `device_serials`. Leave `device_serials` empty to gate by enrollment and identity alone.
@@ -36,6 +37,7 @@ Owns every file in this folder. The cloudflared connector container is deployed 
 ## Feature Map
 - **Cloudflare Tunnel** — remotely managed tunnel, public hostname ingress + CNAMEs, private network routes, connector token output. Start: `tunnel.tofu`. Files: `outputs.tofu`, `../../ansible/install_cloudflared.yaml`.
 - **WARP device access** — enrollment policy, default and home profiles, Local Domain Fallback, serial posture check. Start: `devices.tofu`. Files: `variables.tofu`, `../../ansible/install_warp_beacon.yaml`.
+- **Access for public hostnames** — Access app and allow policy for each `access_apps` hostname. Start: `access.tofu`. Files: `variables.tofu`.
 - **Gateway network policies** — device/identity allow-block rules for `private_routes`. Start: `gateway.tofu`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu`.
 

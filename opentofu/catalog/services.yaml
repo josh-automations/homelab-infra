@@ -18,4 +18,3 @@ services:
   eht: docker
   jellyfin: docker
   filebrowser: docker
-  syncthing: docker

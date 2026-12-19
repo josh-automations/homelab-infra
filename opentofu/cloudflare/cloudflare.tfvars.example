@@ -6,6 +6,11 @@ public_ingress = {
   "app.joshquinto.com" = { service = "http://app:8080" }
 }
 
+# Optional: gate public hostnames behind Cloudflare Access (One-time PIN).
+access_apps = {
+  "app.joshquinto.com" = { emails = ["you@example.com"] }
+}
+
 private_routes = {
   "nginxpm"  = { cidr = "192.168.20.10/32", ports = [443] }
   "opnsense" = { cidr = "192.168.20.1/32", ports = [53] }

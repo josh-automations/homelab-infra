@@ -73,3 +73,17 @@ variable "home_network" {
   description = "LAN-only HTTPS beacon (host:port and SHA-256 of its certificate). When reachable, WARP switches to posture-only mode and traffic goes straight over the LAN. Null disables it."
   default     = null
 }
+
+variable "access_apps" {
+  type = map(object({
+    emails           = optional(list(string))
+    session_duration = optional(string, "24h")
+  }))
+  description = "Public hostnames (keys of public_ingress) gated by Cloudflare Access, keyed by FQDN. emails defaults to allowed_emails."
+  default     = {}
+
+  validation {
+    condition     = alltrue([for hostname in keys(var.access_apps) : contains(keys(var.public_ingress), hostname)])
+    error_message = "Every access_apps key must also be a public_ingress hostname."
+  }
+}
