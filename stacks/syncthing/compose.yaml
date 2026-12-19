@@ -1,0 +1,44 @@
+services:
+  syncthing:
+    image: syncthing/syncthing:2.2.0
+    container_name: syncthing
+    hostname: syncthing
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Manila
+      PUID: "1000"
+      PGID: "1000"
+
+    volumes:
+      # Device identity (keys), config, and every synced folder, one per
+      # /var/syncthing/<user>/<folder>, each with its .stversions history.
+      # A named volume, so backrest backs it up: the restore point if a sync
+      # goes wrong.
+      - data:/var/syncthing
+
+    # Sync protocol. LAN devices connect straight to tcp://192.168.7.22:22000.
+    # Off-LAN devices reach this node through Syncthing's public relays
+    # (outbound only), so nothing is forwarded on the router.
+    ports:
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+
+    # NPM proxies syncthing.internal.joshquinto.com to syncthing:8384 (the GUI).
+    networks:
+      - default
+      - external
+
+    # The image already declares a HEALTHCHECK against /rest/noauth/health.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:
+
+networks:
+  external:
+    external: true
