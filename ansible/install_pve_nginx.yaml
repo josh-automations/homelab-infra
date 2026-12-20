@@ -1,0 +1,70 @@
+# nginx on pve: 80 redirects to HTTPS, 443 proxies the web UI on 8006 using the
+# same certificate as pveproxy (/etc/pve/local/pveproxy-ssl.*).
+- name: Install nginx proxy for the Proxmox web UI
+  hosts: pve
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+    - name: Create systemd drop-in directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      loop:
+        - /etc/systemd/system/nginx.service.d
+        - /etc/systemd/system/pve-daily-update.service.d
+    # The certificate lives on /etc/pve, which pve-cluster mounts.
+    - name: Start nginx after pve-cluster
+      ansible.builtin.copy:
+        src: ./config/pve-nginx/override.conf
+        dest: /etc/systemd/system/nginx.service.d/override.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload systemd
+    - name: Reload nginx after the daily ACME renewal
+      ansible.builtin.copy:
+        src: ./config/pve-nginx/reload-nginx.conf
+        dest: /etc/systemd/system/pve-daily-update.service.d/reload-nginx.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload systemd
+    - name: Copy-over site config
+      ansible.builtin.copy:
+        src: ./config/pve-nginx/proxmox.conf
+        dest: /etc/nginx/sites-available/proxmox.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload nginx
+    - name: Enable site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/proxmox.conf
+        dest: /etc/nginx/sites-enabled/proxmox.conf
+        state: link
+      notify: Reload nginx
+    # Also claims default_server on port 80.
+    - name: Disable default site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload nginx
+    - name: Enable and start nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        enabled: true
+        state: started
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+    - name: Reload nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: reloaded

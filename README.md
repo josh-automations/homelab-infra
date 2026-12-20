@@ -84,6 +84,7 @@ cd ansible
 1. `opentofu/proxmox`: create the VMs. Cloud-init adds the `ansible` user with the dev SSH key.
 2. `opentofu/opnsense`: internal DNS and firewall rules. Apply from a LAN host.
 3. Ansible: `install_docker.yaml`, `install_nfs.yaml`, then the core services (`install_gitea.yaml`, `install_gitea_runner.yaml`, `install_nginxpm.yaml`, `install_portainer.yaml`, `install_deploy_user.yaml`).
+   On the Proxmox node: `install_pve_nginx.yaml` (web UI on 443, nginx reloaded after each certificate renewal).
 4. `opentofu/cloudflare`, then `install_cloudflared.yaml` with `CLOUDFLARE_TUNNEL_TOKEN` set from `tofu output -raw tunnel_token`.
 5. Optional: `install_binder.yaml` then `install_android.yaml`, and `install_warp_beacon.yaml` for LAN-only WARP fallback.
 
