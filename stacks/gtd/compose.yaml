@@ -76,39 +76,11 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Legacy notes app. Nothing writes to it since 1.31.0; it stays up only
-  # until its pages are imported into Strata (`stratad import`), then goes.
-  silverbullet:
-    image: ghcr.io/silverbulletmd/silverbullet:2.12.1-slim
-    container_name: silverbullet
-    restart: unless-stopped
-
-    environment:
-      # "user:password" from ../../secrets/gtd.env. Required: an empty value
-      # would serve the notes with no login.
-      SB_USER: ${SB_USER:?set SB_USER=user:password in secrets/gtd.env}
-      TZ: Asia/Manila
-
-    volumes:
-      - notes:/data
-
-    networks:
-      - default
-      - exposed
-
-    # The image already declares a HEALTHCHECK against /.instance.
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
 volumes:
   gtd-data:
   auth:
   handoff:
   strata-data:
-  notes:
 
 networks:
   exposed:
