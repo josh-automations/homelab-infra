@@ -19,3 +19,4 @@ services:
   jellyfin: docker
   filebrowser: docker
   syncthing: docker
+  homepage: docker

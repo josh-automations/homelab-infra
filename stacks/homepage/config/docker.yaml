@@ -1,0 +1,4 @@
+# Read-only socket proxy in this stack (compose.yaml, service docker-proxy).
+docker:
+  host: docker-proxy
+  port: 2375

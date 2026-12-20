@@ -1,0 +1,6 @@
+# The key must be the Proxmox node name; services use it as proxmoxNode.
+# Token: homepage@pve!dashboard, PVEAuditor (opentofu/proxmox/monitoring.tofu).
+pve:
+  url: https://pve.internal.joshquinto.com
+  token: "{{HOMEPAGE_VAR_PVE_TOKEN_ID}}"
+  secret: "{{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}"

@@ -1,0 +1,76 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    container_name: homepage
+    hostname: homepage
+    restart: unless-stopped
+    depends_on:
+      - docker-proxy
+
+    environment:
+      TZ: Asia/Manila
+      # Required: requests with any other Host header are refused.
+      HOMEPAGE_ALLOWED_HOSTS: homepage.internal.joshquinto.com
+      # Logs go to the container log only, so ./config can stay read-only.
+      LOG_TARGETS: stdout
+      # Read-only Proxmox API token (opentofu/proxmox/monitoring.tofu), from
+      # secrets/homepage.env; config/proxmox.yaml reads them as {{HOMEPAGE_VAR_*}}.
+      HOMEPAGE_VAR_PVE_TOKEN_ID: ${HOMEPAGE_VAR_PVE_TOKEN_ID}
+      HOMEPAGE_VAR_PVE_TOKEN_SECRET: ${HOMEPAGE_VAR_PVE_TOKEN_SECRET}
+
+    volumes:
+      # Read-only: every file Homepage looks for exists here, so it never needs
+      # to copy in a skeleton. Edit the files in the repo, not on the host.
+      - ./config:/app/config:ro
+
+    # NPM proxies homepage.internal.joshquinto.com to homepage:3000; no published
+    # ports. It joins external and exposed to health-check the apps on them by
+    # container name, and reaches pve:443 through an OPNsense exception
+    # (opentofu/opnsense/firewall.tofu, "homepage-pve").
+    networks:
+      - default
+      - external
+      - exposed
+
+    # The image already declares a HEALTHCHECK against /api/healthcheck.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Read-only Docker API for container status and health. Only reachable on this
+  # stack's default network; never publish its port.
+  docker-proxy:
+    image: lscr.io/linuxserver/socket-proxy:3.4.9-r0-ls109
+    container_name: homepage-docker-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    environment:
+      TZ: Asia/Manila
+      CONTAINERS: "1"
+      POST: "0"
+      EVENTS: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2375/_ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  external:
+    external: true
+  exposed:
+    external: true

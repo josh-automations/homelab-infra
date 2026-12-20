@@ -1,10 +1,15 @@
 locals {
   networks = yamldecode(file("${path.module}/../catalog/networks.yaml"))
+  hosts    = yamldecode(file("${path.module}/../catalog/services.yaml")).hosts
 
   # Prod -> private-network exceptions, evaluated before the prod private-net block.
   # Same-VLAN (prod -> prod) traffic never reaches OPNsense; see ../proxmox/firewall.tofu for that.
-  # Example: "dev-runner-ssh" = { destination = "192.168.5.140", protocol = "TCP", port = "22" }
-  prod_exceptions = {}
+  # Example: "dev-runner-ssh" = { source = "192.168.7.22", destination = "192.168.5.140", protocol = "TCP", port = "22" }
+  # source defaults to "any" (every PROD host); set it to limit an exception to one host.
+  prod_exceptions = {
+    # Homepage dashboard (stacks/homepage) on docker reads VM stats from the Proxmox API (nginx on pve).
+    "homepage-pve" = { source = local.hosts.docker, destination = local.hosts.pve, protocol = "TCP", port = "443" }
+  }
 
   # OPNsense interface IDs: lan = LAN, opt1 = OPT1 (Proxmox host), opt2 = DEV, opt3 = PROD.
   # interface = "" makes a floating rule (all interfaces).
@@ -13,6 +18,7 @@ locals {
   rule_defaults = {
     action      = "pass"
     direction   = "in"
+    source      = "any"
     ip_protocol = "inet"
     protocol    = "any"
     destination = "any"
@@ -84,7 +90,7 @@ resource "opnsense_firewall_filter" "rule" {
     log         = each.value.log
 
     source = {
-      net = "any"
+      net = each.value.source
     }
 
     destination = {

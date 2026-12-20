@@ -15,6 +15,8 @@ Infrastructure as code for a single-node Proxmox homelab.
 | `android` | 130 | prod (20) | redroid + ws-scrcpy |
 | `nfs` | 400 | prod (20) | NFS shares on `docker`: backups at `/mnt/backups`, Jellyfin media at `/mnt/media` |
 
+**Dashboard.** `homepage.internal.joshquinto.com` shows the health of every service and the CPU and memory of each VM (`stacks/homepage`).
+
 The Proxmox node (`pve`) and the OPNsense firewall (`opnsense`) are managed too, but not provisioned here.
 
 **Network.** LAN can reach everything. DEV can reach the internet and PROD. PROD can reach only the internet. The Proxmox VM firewall denies prod → prod traffic by default, with explicit exceptions.
@@ -96,7 +98,8 @@ To add a stack:
 
 1. Create `stacks/<name>/compose.yaml`. Pin image tags and add a `healthcheck`.
 2. If it needs secrets, add `secrets/<name>.env` encrypted with `ansible-vault encrypt`.
-3. Push to `master`.
+3. Add a tile for it to the dashboard, `stacks/homepage/config/services.yaml`.
+4. Push to `master`.
 
 To disable a stack, commit `stacks/<name>/.disabled` containing the reason. See [stacks/DOX.md](stacks/DOX.md) for the full rules.
 
