@@ -1,6 +1,6 @@
 services:
   gtdd:
-    image: gitea.internal.joshquinto.com/josh/gtd:1.38.0
+    image: gitea.internal.joshquinto.com/josh/gtd:1.39.0
     container_name: gtdd
     restart: unless-stopped
 
@@ -43,7 +43,7 @@ services:
   # signs in against gtdd's auth.db and never sees gtd.db. It imports GTD's
   # references from the shared handoff volume every 30s.
   strata:
-    image: gitea.internal.joshquinto.com/josh/gtd:1.38.0
+    image: gitea.internal.joshquinto.com/josh/gtd:1.39.0
     container_name: strata
     restart: unless-stopped
     entrypoint: ["stratad"]
