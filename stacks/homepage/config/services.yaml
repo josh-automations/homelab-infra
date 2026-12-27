@@ -105,6 +105,12 @@
         siteMonitor: http://strata:8080/healthz
         server: docker
         container: strata
+    - Meal Planner:
+        icon: mdi-silverware-fork-knife
+        href: https://meals.joshquinto.com
+        siteMonitor: http://meal-planner:8080/healthz
+        server: docker
+        container: meal-planner
     # CouchDB requires auth even for /_up, so these rely on the container healthcheck.
     - Obsidian CouchDB 1:
         icon: couchdb.png

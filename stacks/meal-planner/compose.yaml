@@ -1,0 +1,35 @@
+services:
+  meal-planner:
+    image: gitea.internal.joshquinto.com/josh/meal-planner:0.7.1
+    container_name: meal-planner
+    restart: unless-stopped
+
+    environment:
+      # First run only, from ../secrets/meal-planner.env (deployed as .env).
+      # meal-planner exits until an account exists; once it does, both are
+      # ignored, so they can be removed from the secret afterwards.
+      MP_INITIAL_USER: ${MP_INITIAL_USER:-}
+      MP_INITIAL_PASSWORD: ${MP_INITIAL_PASSWORD:-}
+      TZ: Asia/Manila
+
+    volumes:
+      # SQLite DB (meal-planner.db). The image declares /data a VOLUME.
+      - meal-planner-data:/data
+
+    networks:
+      - default
+      - exposed
+
+    # The image already declares a HEALTHCHECK (meal-planner -healthcheck).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  meal-planner-data:
+
+networks:
+  exposed:
+    external: true
