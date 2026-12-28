@@ -4,11 +4,11 @@
 Configures the provisioned hosts and deploys services onto them with Ansible playbooks.
 
 ## Ownership
-Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update_servers.yaml`, `init_ols_couchdb.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
+Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update_servers.yaml`, `init_ols_couchdb.sh`, `install_collections.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
 
 ## Local Contracts
 - Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
-- Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `venv/bin/ansible-galaxy collection install -r ansible/requirements.yml`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
+- Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `ansible/install_collections.sh`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
 - Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/proxmox/userdata_generic); `pve` and `opnsense` use `root`.
 - CD connects as `deploy` (Docker access, no sudo), which owns `/opt/stacks/`. Bootstrap services stay in `/opt/<service>/` and are deployed by hand as `ansible`.
 - Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_prod`).
@@ -35,6 +35,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 - **Globe captive-portal probe** — `/bin/sh` loop on `opnsense` (daemon(8), started by an `rc.syshook.d/start` hook) that fetches `https://1.0.0.1/cdn-cgi/trace` via Globe every 2 s on a fixed schedule (2 s timeout). 7 failures in a row add the GLOBE monitor IP to pf table `globe_captive` and kill its states; 2 successes remove it. Worst-case failover is ~17 s only if the GLOBE_WAN gateway monitor uses Time period 10 s (default 60 s adds ~12 s). Logs as `globe-probe`. `globe_monitor_ip` must match the GLOBE_WAN gateway monitor IP. Needs ../opentofu/opnsense `globe_probe.tofu` applied first. Start: `install_globe_probe.yaml`. Files: `config/globe-probe/`.
 - **PVE nginx proxy** — nginx on `pve`: 80 redirects to HTTPS, 443 proxies the web UI on 8006 with pveproxy's certificate (`/etc/pve/local/pveproxy-ssl.*`), started after `pve-cluster`. A drop-in on `pve-daily-update.service` reloads nginx after every run, so it never keeps serving the certificate that ACME renewal just revoked; after ordering a certificate by hand in the GUI, run `systemctl reload nginx`. Start: `install_pve_nginx.yaml`. Files: `config/pve-nginx/`.
 - **Server updates** — apt update, upgrade, and dist-upgrade on every host except `opnsense`, one host at a time; reports hosts needing a reboot but does not reboot. Start: `update_servers.yaml`.
+- **Ansible collections** — installs the pinned collections from shallow GitHub clones, not Ansible Galaxy, so a Galaxy outage can't block CD. It uses `--no-deps`: when bumping a collection, check its `galaxy.yml` and list any dependency too. Start: `install_collections.sh`. Files: `../.gitea/workflows/deploy.yaml`.
 - **Portainer** — Docker UI talking to the host over the TLS API. Start: `install_portainer.yaml`. Files: `config/portainer/compose.yaml`.
 - **Proton Mail Bridge** — installs bridge + `pass` keyring on host group `proton_bridge` (not yet in inventory). Start: `install_protonmail_bridge.yaml`. Files: `config/protonmail_bridge/README`.
 - **CouchDB init for Obsidian LiveSync** — standalone script configuring a CouchDB single node via REST; needs env `hostname`, `username`, `password` (optional `node`). Start: `init_ols_couchdb.sh`.

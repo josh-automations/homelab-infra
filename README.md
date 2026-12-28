@@ -48,7 +48,7 @@ Each folder has a `DOX.md` that holds its rules, commands and feature map. **Rea
   ```sh
   python3 -m venv venv
   venv/bin/pip install -r requirements.txt
-  venv/bin/ansible-galaxy collection install -r ansible/requirements.yml
+  ansible/install_collections.sh
   ```
 - A Backblaze B2 bucket (`homelab-infra`) for OpenTofu state. Each root has its own state key and enforces client-side state encryption.
 - On the Proxmox node: the Ubuntu 24.04 cloud image and LXC template (see [opentofu/modules/DOX.md](opentofu/modules/DOX.md)).
