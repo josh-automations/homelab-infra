@@ -217,7 +217,8 @@ When the owning doc lies inside a nested root, make the update there — but say
 
 When the user requests a durable behavior change, record it here or in the relevant child DOX.md.
 
-- **The user runs every infra change.** Agents may edit files and `git commit`, but never `git push` (a push to `master` triggers CD), never run `ansible-playbook` (only `--syntax-check`, which stays local), and never run `tofu apply` or `tofu destroy`. Instead, hand the user the changes and the exact commands to run, in order, for review.
+- **The user runs every infra change.** Agents may edit files, but never `git push` (a push to `master` triggers CD), never run `ansible-playbook` (only `--syntax-check`, which stays local), and never run `tofu apply` or `tofu destroy`. Instead, hand the user the changes and the exact commands to run, in order, for review.
+- **The user makes every commit.** Agents never run `git commit`: commits are GPG-signed with a passphrase only the user can enter. Instead, give the user the exact `git add` and `git commit` commands to run, message included, one set per logical change.
 
 ## Feature Map
 
