@@ -37,7 +37,7 @@
       ansible.builtin.meta: reset_connection
 
 - name: Initialize Docker Network
-  hosts: webservers
+  hosts: docker_prod
   tasks:
     - name: Add shared networks
       community.docker.docker_network:
@@ -49,7 +49,7 @@
         - exposed
 
 - name: Configure Docker TCP connection
-  hosts: webservers
+  hosts: docker_prod
   become: true
   tasks:
     - name: Create folder for certs
