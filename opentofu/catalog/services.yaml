@@ -20,3 +20,4 @@ services:
   filebrowser: docker
   syncthing: docker
   homepage: docker
+  apt-cache: nfs

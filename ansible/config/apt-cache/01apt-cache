@@ -1,0 +1,2 @@
+// Managed by Ansible (install_apt_cache.yaml).
+Acquire::http::Proxy-Auto-Detect "/usr/local/bin/apt-proxy-detect";

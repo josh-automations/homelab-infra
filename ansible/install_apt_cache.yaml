@@ -1,0 +1,36 @@
+# apt-cacher-ng on nfs, and every Debian/Ubuntu host as a client. The package
+# defaults are used as is: port 3142, /var/cache/apt-cacher-ng, no HTTPS tunnel.
+- name: Install apt cache server
+  hosts: nfs_prod
+  become: true
+  tasks:
+    - name: Install apt-cacher-ng
+      ansible.builtin.apt:
+        name: apt-cacher-ng
+        state: present
+        update_cache: true
+    - name: Start apt-cacher-ng
+      ansible.builtin.systemd:
+        name: apt-cacher-ng
+        state: started
+        enabled: true
+
+- name: Point apt at the cache
+  hosts: all:!opnsense  # OPNsense is FreeBSD
+  become: true
+  tasks:
+    # Before the apt config, which refers to it.
+    - name: Copy-over proxy detection script
+      ansible.builtin.copy:
+        src: ./config/apt-cache/apt-proxy-detect
+        dest: /usr/local/bin/apt-proxy-detect
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Copy-over apt config
+      ansible.builtin.copy:
+        src: ./config/apt-cache/01apt-cache
+        dest: /etc/apt/apt.conf.d/01apt-cache
+        owner: root
+        group: root
+        mode: '0644'

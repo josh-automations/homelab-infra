@@ -22,8 +22,8 @@ Owns `main.tofu`, `firewall.tofu`, `monitoring.tofu`, `variables.tofu`, and `.te
 - **Dev VM** — Ubuntu dev box (VM 100, dev VLAN, CPU-limited). Start: `main.tofu` (`module "ubuntu_dev_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **Docker prod VM** — Docker host for services (VM 120, prod VLAN). Start: `main.tofu` (`module "docker_prod_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
 - **Android VM** — dedicated redroid host (VM 130, prod VLAN). Start: `main.tofu` (`module "android_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
-- **NFS VM** — backup and media storage server on the `hdd` datastore (VM 400, prod VLAN). Start: `main.tofu` (`module "nfs_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
-- **Prod VM firewall** — default-deny prod → prod, with per-VM exceptions (docker → nfs 2049, docker → android 8000, android → docker 443 for image pulls). Start: `firewall.tofu`. Files: `../catalog/networks.yaml`, `../catalog/services.yaml`.
+- **NFS VM** — backup and media storage server, plus the apt cache, on the `hdd` datastore (VM 400, prod VLAN). Start: `main.tofu` (`module "nfs_vm"`). Files: `../modules/proxmox/ubuntu_vm/`.
+- **Prod VM firewall** — default-deny prod → prod, with per-VM exceptions (docker → nfs 2049, docker and android → nfs 3142 for the apt cache, docker → android 8000, android → docker 443 for image pulls). Start: `firewall.tofu`. Files: `../catalog/networks.yaml`, `../catalog/services.yaml`.
 - **Dashboard API token** — read-only Proxmox user and token for the Homepage dashboard. Start: `monitoring.tofu`. Files: `../../stacks/homepage/config/proxmox.yaml`.
 - **State backend & encryption** — B2 S3 backend with AES-GCM state encryption. Start: `main.tofu` (`terraform` block). Files: `variables.tofu`.
 

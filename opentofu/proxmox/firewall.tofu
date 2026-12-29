@@ -23,7 +23,9 @@ locals {
     nfs = {
       vm_id = module.nfs_vm.id
       allow = {
-        "NFSv4 from docker" = { source = local.hosts.docker, proto = "tcp", dport = "2049" }
+        "NFSv4 from docker"      = { source = local.hosts.docker, proto = "tcp", dport = "2049" }
+        "apt cache from docker"  = { source = local.hosts.docker, proto = "tcp", dport = "3142" }
+        "apt cache from android" = { source = local.hosts.android, proto = "tcp", dport = "3142" }
       }
     }
     android = {

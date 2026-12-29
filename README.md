@@ -13,7 +13,7 @@ Infrastructure as code for a single-node Proxmox homelab.
 | `ubuntu.dev` | 100 | dev (10) | Development box |
 | `docker` | 120 | prod (20) | Docker host for Gitea, the Actions runner, Nginx Proxy Manager, Portainer, cloudflared and the CD stacks |
 | `android` | 130 | prod (20) | redroid + ws-scrcpy |
-| `nfs` | 400 | prod (20) | NFS shares on `docker`: backups at `/mnt/backups`, Jellyfin media at `/mnt/media` |
+| `nfs` | 400 | prod (20) | NFS shares on `docker`: backups at `/mnt/backups`, Jellyfin media at `/mnt/media`. Also the apt cache (`apt-cache`, port 3142) |
 
 **Dashboard.** `homepage.internal.joshquinto.com` shows the health of every service and the CPU and memory of each VM (`stacks/homepage`).
 
@@ -86,6 +86,7 @@ cd ansible
 1. `opentofu/proxmox`: create the VMs. Cloud-init adds the `ansible` user with the dev SSH key.
 2. `opentofu/opnsense`: internal DNS and firewall rules. Apply from a LAN host.
 3. Ansible: `install_docker.yaml`, `install_nfs.yaml`, then the core services (`install_gitea.yaml`, `install_gitea_runner.yaml`, `install_nginxpm.yaml`, `install_portainer.yaml`, `install_deploy_user.yaml`).
+   Then `install_apt_cache.yaml`, so every host downloads apt packages through the cache on `nfs`.
    On the Proxmox node: `install_pve_nginx.yaml` (web UI on 443, nginx reloaded after each certificate renewal).
 4. `opentofu/cloudflare`, then `install_cloudflared.yaml` with `CLOUDFLARE_TUNNEL_TOKEN` set from `tofu output -raw tunnel_token`.
 5. Optional: `install_binder.yaml` then `install_android.yaml`, and `install_warp_beacon.yaml` for LAN-only WARP fallback.

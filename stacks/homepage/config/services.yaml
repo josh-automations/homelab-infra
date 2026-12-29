@@ -67,6 +67,11 @@
         description: Tunnel connector
         server: docker
         container: cloudflared
+    - Apt cache:
+        icon: mdi-package-down
+        description: apt-cacher-ng on nfs
+        # The prod VM firewall allows docker -> nfs:3142 (opentofu/proxmox/firewall.tofu).
+        siteMonitor: http://apt-cache.internal.joshquinto.com:3142/acng-report.html
 
 - Apps:
     - Jellyfin:

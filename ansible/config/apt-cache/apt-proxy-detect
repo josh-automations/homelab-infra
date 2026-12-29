@@ -1,0 +1,14 @@
+#!/bin/bash
+# Managed by Ansible (install_apt_cache.yaml). apt runs this with the
+# repository URL and uses the proxy it prints, or none for DIRECT.
+# Falls back to DIRECT when the cache is down, so it can never block apt.
+host=apt-cache.internal.joshquinto.com
+port=3142
+
+# HTTPS can't be cached, and the cache refuses to tunnel it.
+if [[ "${1:-}" != https:* ]] &&
+  timeout 2 bash -c "</dev/tcp/$host/$port" 2>/dev/null; then
+  echo "http://$host:$port"
+else
+  echo DIRECT
+fi
