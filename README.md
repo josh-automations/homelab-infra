@@ -36,6 +36,7 @@ ansible/        Inventory, install_*.yaml playbooks, deploy_stack.yaml, config/ 
 stacks/         Application compose stacks deployed by CD (one folder per stack)
 secrets/        Ansible Vault–encrypted .env files for stacks
 scripts/        trivy_scan.sh, which scans every image the repo uses
+docs/           Runbooks
 .gitea/         CD workflow
 ```
 
@@ -90,6 +91,8 @@ cd ansible
    On the Proxmox node: `install_pve_nginx.yaml` (web UI on 443, nginx reloaded after each certificate renewal).
 4. `opentofu/cloudflare`, then `install_cloudflared.yaml` with `CLOUDFLARE_TUNNEL_TOKEN` set from `tofu output -raw tunnel_token`.
 5. Optional: `install_binder.yaml` then `install_android.yaml`, and `install_warp_beacon.yaml` for LAN-only WARP fallback.
+
+To rebuild the `docker` VM and rotate its secrets, follow [docs/rebuild-docker-prod.md](docs/rebuild-docker-prod.md).
 
 ### Application stacks (CD)
 
