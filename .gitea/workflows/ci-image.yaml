@@ -17,6 +17,9 @@ on:
     - cron: '0 19 1 * *' # monthly, for OS packages and unpinned Python dependencies
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04

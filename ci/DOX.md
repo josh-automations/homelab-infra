@@ -10,7 +10,7 @@ Owns `Dockerfile`. The workflows that build and use the image are in ../.gitea/w
 - Image: `gitea.internal.joshquinto.com/josh/homelab-ci`. `stable` is what deploys use, and only `ci-image.yaml` moves it, after a build passes its scan. Each build also gets a `<date>-<commit>` tag; to roll back, point `stable` at an older one.
 - Build from the repo root: `docker build -f ci/Dockerfile .`
 - No Node and no pip in the image: jobs that use it can't run JavaScript actions such as `actions/checkout`, or install packages.
-- `ci-image.yaml` needs the Actions secret `PAT`, a Gitea token with `write:package`. It uses no third-party actions, because that job holds the token.
+- `ci-image.yaml` needs the Actions secret `PAT`, set on this repo with a token that has only `write:package`: Gitea's job token can't push packages. It uses no third-party actions, because that job holds the token.
 - CD can't run without `stable`. On a new Gitea, run the CI Image workflow before the first deploy.
 
 ## Verification
