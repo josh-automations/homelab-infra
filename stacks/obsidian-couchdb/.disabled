@@ -1,0 +1,1 @@
+Disabled during the December 2026 docker VM rebuild. Before re-enabling: rotate COUCHDB_PASSWORD_1 and _2, and restore the data volumes (docs/rebuild-docker-prod.md).

@@ -250,7 +250,17 @@ cd ansible
 
 4. Push each repo from your laptop to bring back commits made after the cutoff. Never force: a rejected push means the histories differ, so find out why. **Leave this repo until phase 9**, because pushing it triggers CD.
 
-5. Rebuild and push the images you host (`gtd`, `meal-planner`, `redroid`, `ws-scrcpy`) from source, at the versions the compose files use.
+5. Build and push the `gtd` and `meal-planner` images by hand on `ubuntu.dev`, at the versions in their compose files. Phase 9 needs them, and the runner that normally builds them doesn't exist yet. For each one:
+
+   ```sh
+   git clone --branch v<version> ssh://git@gitea.internal.joshquinto.com:2222/josh/<repo>.git
+   cd <repo>
+   git rev-parse v<version>    # must match your trusted clone
+   docker build --pull --no-cache -t gitea.internal.joshquinto.com/josh/<repo>:<version> .
+   docker push gitea.internal.joshquinto.com/josh/<repo>:<version>
+   ```
+
+   `redroid` and `ws-scrcpy` can wait until the runner is up: `android` already has its images.
 
 ## 7. Rotate the CD secrets
 
