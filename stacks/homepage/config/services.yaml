@@ -27,6 +27,11 @@
         description: VM 130 · redroid + ws-scrcpy (prod)
         proxmoxNode: pve
         proxmoxVMID: 130
+    - runner:
+        icon: gitea.png
+        description: VM 140 · Gitea Actions runner (prod)
+        proxmoxNode: pve
+        proxmoxVMID: 140
     - nfs:
         icon: nfs.png
         description: VM 400 · backups + media (prod)
@@ -45,11 +50,6 @@
         siteMonitor: http://gitea:3000/api/healthz
         server: docker
         container: gitea
-    - Gitea runner:
-        icon: gitea.png
-        description: Actions runner (CD)
-        server: docker
-        container: gitea-runner-0
     - Nginx Proxy Manager:
         icon: nginx-proxy-manager.png
         href: https://nginx.internal.joshquinto.com

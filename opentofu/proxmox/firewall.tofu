@@ -18,6 +18,9 @@ locals {
       allow = {
         # NPM serves every internal site on 443, so this opens all of them to android, not just the registry.
         "HTTPS (registry) from android" = { source = local.hosts.android, proto = "tcp", dport = "443" }
+        # Same for the runner: limit it to Gitea with an NPM access list on the other sites.
+        "HTTPS (Gitea) from runner"   = { source = local.hosts.runner, proto = "tcp", dport = "443" }
+        "SSH (CD deploy) from runner" = { source = local.hosts.runner, proto = "tcp", dport = "22" }
       }
     }
     nfs = {
@@ -33,6 +36,11 @@ locals {
       allow = {
         "ws-scrcpy from NPM on docker" = { source = local.hosts.docker, proto = "tcp", dport = "8000" }
       }
+    }
+    # Nothing in prod connects to the runner: it polls Gitea for jobs.
+    runner = {
+      vm_id = module.runner_vm.id
+      allow = {}
     }
   }
 }

@@ -139,7 +139,7 @@ findmnt /mnt/backups /mnt/media
 | `jellyfin_config` | Before the cutoff if you can lose the newer watch history (it holds plugins, which are code) |
 | `syncthing_data` | Latest, **synced folders only** (see below) |
 | `ols-couchdb_etc-1`, `ols-couchdb_etc-2` | Don't restore. Create them empty, or the old passwords stay in force |
-| Runner, Portainer, Backrest, Docker certificates, WARP beacon | Don't restore. Start fresh |
+| Portainer, Backrest, Docker certificates, WARP beacon | Don't restore. Start fresh |
 
 "Latest" is lower risk because it is mostly data, but it was written while the VM was suspect.
 
@@ -361,7 +361,14 @@ cd ansible
    - [ ] Syncthing: set a GUI password, re-add the folders and pair every device with the new device ID. Remove the old ID from each device. Then turn off the GUI host check again (see `stacks/DOX.md`).
    - [ ] Backrest: set a login and create **new repos with new passwords**. The old password was exposed.
 
-4. Start the runner with the new registration token:
+4. Register the runner again. It lives on its own VM (`runner`), so remove its old registration there first. If you suspect that VM too, rebuild it instead (`tofu apply -replace=module.runner_vm.proxmox_virtual_environment_vm.vm`), then run `install_docker.yaml --limit runner_prod`:
+
+   ```sh
+   ssh ansible@runner.internal.joshquinto.com \
+     'cd /opt/gitea-runner && docker compose down --volumes'
+   ```
+
+   Then start it with the new registration token:
 
    ```sh
    read -rs GITEA_RUNNER_REGISTER_TOKEN; export GITEA_RUNNER_REGISTER_TOKEN

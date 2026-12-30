@@ -11,7 +11,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 - Tooling: from the repo root, `python3 -m venv venv && venv/bin/pip install -r requirements.txt`, then `ansible/install_collections.sh`. Recreate the venv rather than moving it; its scripts hard-code the absolute path.
 - Default remote user is `ansible` (created by cloud-init in ../opentofu/modules/proxmox/userdata_generic); `pve` and `opnsense` use `root`.
 - CD connects as `deploy` (Docker access, no sudo), which owns `/opt/stacks/`. Bootstrap services stay in `/opt/<service>/` and are deployed by hand as `ansible`.
-- Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_prod`).
+- Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_prod`, `runner_prod`).
 - Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external`; services published through cloudflared join `exposed` instead (both created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
 - Pin container image tags in compose files; never use `latest`.
 - Secrets come from the environment (e.g. `GITEA_RUNNER_REGISTER_TOKEN`), never committed. Files needing them are Jinja templates (`*.j2`) deployed with `ansible.builtin.template`.
@@ -26,7 +26,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 - **Android** — redroid plus ws-scrcpy on `android_prod`, with ufw limiting port 8000 to the `docker` catalog host. Uses host networking and localhost-only adb instead of network `external`. Run `install_binder.yaml` first; manual steps are in the README. Start: `install_android.yaml`. Files: `config/android/`.
 - **NFS shares** — NFS server on `nfs_prod` exporting `/srv/data/backups` and `/srv/data/media`, mounted on `docker_prod` at `/mnt/backups` (backrest repos) and `/mnt/media` (Jellyfin media, owned by uid 1000 for File Browser uploads). Start: `install_nfs.yaml`. Files: `config/nfs/exports`.
 - **Gitea** — rootless Gitea server (SSH on 2222), SQLite in WAL mode with a 30 s lock timeout. Start: `install_gitea.yaml`. Files: `config/gitea/compose.yaml`.
-- **Gitea Actions runner** — dind-rootless act runner registered to Gitea. Start: `install_gitea_runner.yaml`. Files: `config/gitea-runner/compose.yaml.j2`.
+- **Gitea Actions runner** — dind-rootless act runner registered to Gitea, on its own VM `runner_prod` because CI jobs run third-party code. Never put it on a host with other services: the container is privileged. It joins no shared Docker network, and its prod access is limited by ../opentofu/proxmox/firewall.tofu. Needs env `GITEA_RUNNER_REGISTER_TOKEN`; the token is used only when the `data` volume is empty. Start: `install_gitea_runner.yaml`. Files: `config/gitea-runner/compose.yaml.j2`.
 - **Nginx Proxy Manager** — reverse proxy on 80/443, admin on 81. Start: `install_nginxpm.yaml`. Files: `config/nginxpm/compose.yaml`.
 - **Cloudflare Tunnel connector** — cloudflared for the tunnel defined in ../opentofu/cloudflare; needs env `CLOUDFLARE_TUNNEL_TOKEN` (`tofu output -raw tunnel_token`). Start: `install_cloudflared.yaml`. Files: `config/cloudflared/compose.yaml.j2`.
 - **WARP home beacon** — LAN-only nginx TLS endpoint on 3333 with a 10-year self-signed cert; prints the `home_network` values for ../opentofu/cloudflare. Start: `install_warp_beacon.yaml`. Files: `config/warp-beacon/`.

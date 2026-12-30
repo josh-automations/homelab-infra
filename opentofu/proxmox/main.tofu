@@ -95,6 +95,21 @@ module "nfs_vm" {
   firewall         = true
 }
 
+# CI jobs run code from every repo's dependencies, so the runner gets its own VM,
+# with only the prod access listed in firewall.tofu.
+module "runner_vm" {
+  source           = "../modules/proxmox/ubuntu_vm"
+  node_name        = var.node_name
+  name             = "runner"
+  userdata_file_id = module.userdata_generic.id
+  vm_id            = 140
+  cpu_cores        = 4
+  memory           = 6144
+  disk_size        = 64
+  vlan_id          = var.prod_vlan
+  firewall         = true
+}
+
 module "android_vm" {
   source           = "../modules/proxmox/ubuntu_vm"
   node_name        = var.node_name

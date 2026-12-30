@@ -9,6 +9,7 @@ hosts:
   docker: 192.168.7.22
   android: 192.168.7.147
   nfs: 192.168.7.29
+  runner: 192.168.7.93
 
 services:
   nginx: docker

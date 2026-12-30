@@ -1,5 +1,5 @@
 - name: Install Gitea Runner
-  hosts: docker_prod
+  hosts: runner_prod  # its own VM, because CI jobs run third-party code
   vars:
     REGISTRATION_TOKEN: "{{ lookup('ansible.builtin.env', 'GITEA_RUNNER_REGISTER_TOKEN') }}"
   tasks:

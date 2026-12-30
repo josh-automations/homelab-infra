@@ -11,8 +11,9 @@ Infrastructure as code for a single-node Proxmox homelab.
 | Host (`*.internal.joshquinto.com`) | VM ID | VLAN | Role |
 |---|---|---|---|
 | `ubuntu.dev` | 100 | dev (10) | Development box |
-| `docker` | 120 | prod (20) | Docker host for Gitea, the Actions runner, Nginx Proxy Manager, Portainer, cloudflared and the CD stacks |
+| `docker` | 120 | prod (20) | Docker host for Gitea, Nginx Proxy Manager, Portainer, cloudflared and the CD stacks |
 | `android` | 130 | prod (20) | redroid + ws-scrcpy |
+| `runner` | 140 | prod (20) | Gitea Actions runner, isolated because CI jobs run third-party code. It can reach only `docker` (443, 22) and the internet |
 | `nfs` | 400 | prod (20) | NFS shares on `docker`: backups at `/mnt/backups`, Jellyfin media at `/mnt/media`. Also the apt cache (`apt-cache`, port 3142) |
 
 **Dashboard.** `homepage.internal.joshquinto.com` shows the health of every service and the CPU and memory of each VM (`stacks/homepage`).
