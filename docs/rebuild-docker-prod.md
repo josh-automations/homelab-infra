@@ -156,7 +156,7 @@ findmnt /mnt/backups /mnt/media
    restic ls <snapshot> /userdata/docker    # confirms the volume names and path
    ```
 
-2. Define a helper. It labels each volume the way Compose does, and refuses to touch one that already has data:
+2. Define a helper. It labels each volume the way Compose does, and refuses to touch one that already has data. It restores from the folder above `_data`, because restic doesn't restore the owner of the folder you name, and apps that don't run as root can't write to a `_data` owned by root:
 
    ```sh
    new_volume() { # <volume>
@@ -169,7 +169,7 @@ findmnt /mnt/backups /mnt/media
      if [ -n "$(ls -A "$dir/_data" 2>/dev/null)" ]; then
        echo "$1 already has data, skipped" >&2; return 1
      fi
-     new_volume "$1" && restic restore "$2:/userdata/docker/$1/_data" --target "$dir/_data"
+     new_volume "$1" && restic restore "$2:/userdata/docker/$1" --target "$dir"
    }
    ```
 
@@ -187,8 +187,8 @@ findmnt /mnt/backups /mnt/media
 
    ```sh
    new_volume syncthing_data
-   restic restore "<latest snapshot>:/userdata/docker/syncthing_data/_data" \
-     --target /var/lib/docker/volumes/syncthing_data/_data --exclude /config
+   restic restore "<latest snapshot>:/userdata/docker/syncthing_data" \
+     --target /var/lib/docker/volumes/syncthing_data --exclude /_data/config
    ls -A /var/lib/docker/volumes/syncthing_data/_data    # must not list "config"
    ```
 
@@ -369,7 +369,9 @@ cd ansible
    unset GITEA_RUNNER_REGISTER_TOKEN
    ```
 
-5. Commit the changed secrets and push. The push is also the test of CD:
+5. Build the image CD runs in, because the restored registry may not have it. Set this repo's Actions secret `PAT` to a Gitea token with `write:package`, then in the web UI run the **CI Image** workflow and wait for it to pass.
+
+6. Commit the changed secrets and push. The push is also the test of CD:
 
    ```sh
    cd ..
@@ -380,7 +382,7 @@ cd ansible
 
 ## 10. Check and clean up
 
-- [ ] The CD run succeeds, and its log shows the collections coming from Gitea or GitHub, not Galaxy.
+- [ ] The CD run succeeds, and the CI Image run's log shows the collections coming from Gitea or GitHub, not Galaxy.
 - [ ] Every tile on `homepage.internal.joshquinto.com` is healthy.
 - [ ] Public apps load from outside your network, and internal ones load over WARP.
 - [ ] The old deploy key is refused: `ssh -i <old key> deploy@docker.internal.joshquinto.com`
