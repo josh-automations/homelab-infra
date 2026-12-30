@@ -4,7 +4,7 @@
 Configures the provisioned hosts and deploys services onto them with Ansible playbooks.
 
 ## Ownership
-Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update_servers.yaml`, `init_ols_couchdb.sh`, `install_collections.sh`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
+Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update_servers.yaml`, `init_ols_couchdb.sh`, `collections.txt`, `install_collections.sh`, `check_collections.py`, and every file under `config/` (deployed by the playbooks). Guest creation is owned by ../opentofu.
 
 ## Local Contracts
 - Run from this folder so relative `src: ./config/...` paths resolve: `ansible-playbook -i inventory.yaml install_<name>.yaml`.
@@ -36,7 +36,8 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 - **PVE nginx proxy** — nginx on `pve`: 80 redirects to HTTPS, 443 proxies the web UI on 8006 with pveproxy's certificate (`/etc/pve/local/pveproxy-ssl.*`), started after `pve-cluster`. A drop-in on `pve-daily-update.service` reloads nginx after every run, so it never keeps serving the certificate that ACME renewal just revoked; after ordering a certificate by hand in the GUI, run `systemctl reload nginx`. Start: `install_pve_nginx.yaml`. Files: `config/pve-nginx/`.
 - **Server updates** — apt update, upgrade, and dist-upgrade on every host except `opnsense`, one host at a time; reports hosts needing a reboot but does not reboot. Start: `update_servers.yaml`.
 - **Apt cache** — apt-cacher-ng on `nfs_prod` (`apt-cache.internal.joshquinto.com:3142`), used by every host except `opnsense`. apt asks `apt-proxy-detect` for the proxy, which answers `DIRECT` when the cache is down and for HTTPS repos (e.g. Docker's), which aren't cached. Needs the DNS name and prod firewall rules from ../opentofu applied first. Start: `install_apt_cache.yaml`. Files: `config/apt-cache/`.
-- **Ansible collections** — installs the pinned collections from shallow git clones, not Ansible Galaxy, so a Galaxy outage can't block CD. Each comes from its pull mirror in the public Gitea org `mirrors`, or from GitHub if that fails. It uses `--no-deps`: when bumping a collection, check its `galaxy.yml` and list any dependency too, and give each new one a mirror. Start: `install_collections.sh`. Files: `../.gitea/workflows/deploy.yaml`.
+- **Ansible collections** — `collections.txt` pins each collection to a tag and commit. `install_collections.sh` installs them from shallow git clones, not Ansible Galaxy: from the pull mirror in the public Gitea org `mirrors`, or from GitHub if that fails or its commit doesn't match. Dependencies aren't resolved: when bumping a collection, check its `galaxy.yml` and list any dependency too, and give each new one a mirror. Start: `install_collections.sh`. Files: `collections.txt`, `../ci/Dockerfile`.
+- **Outdated collection check** — compares the pins with the newest release in the mirrors; with `--issue`, opens, updates or closes one Gitea issue. Run monthly by CI, because no vulnerability database covers collections. Start: `check_collections.py`. Files: `collections.txt`, `../.gitea/workflows/ci-image.yaml`.
 - **Portainer** — Docker UI talking to the host over the TLS API. Start: `install_portainer.yaml`. Files: `config/portainer/compose.yaml`.
 - **Proton Mail Bridge** — installs bridge + `pass` keyring on host group `proton_bridge` (not yet in inventory). Start: `install_protonmail_bridge.yaml`. Files: `config/protonmail_bridge/README`.
 - **CouchDB init for Obsidian LiveSync** — standalone script configuring a CouchDB single node via REST; needs env `hostname`, `username`, `password` (optional `node`). Start: `init_ols_couchdb.sh`.

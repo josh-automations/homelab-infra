@@ -4,6 +4,7 @@
 # Images are discovered from:
 #   stacks/*/compose.yaml                  (CD stacks; skipped if .disabled exists)
 #   ansible/config/*/compose.yaml[.j2]     (bootstrap services)
+#   .gitea/workflows/*.yaml                (job containers)
 #
 # Usage: scripts/trivy_scan.sh [-s SEVERITY] [-t TIMEOUT] [-u] [-l] [-o DIR] [FILTER...]
 #   -s SEVERITY  comma list for trivy --severity (default HIGH,CRITICAL)
@@ -21,12 +22,14 @@
 set -euo pipefail
 
 PRIVATE_REGISTRY="gitea.internal.joshquinto.com"
+# Floating on purpose: ci-image.yaml moves it only after a build passes its scan.
+CI_IMAGE="$PRIVATE_REGISTRY/josh/homelab-ci:stable"
 FINDINGS_EXIT=3 # distinguishes "vulnerabilities found" from trivy errors
 
 # Prints "pinned" or the reason the ref is not pinned to a specific version.
 pin_status() {
   local ref=$1 last tag
-  if [[ $ref == *@sha256:* ]]; then
+  if [[ $ref == *@sha256:* || $ref == "$CI_IMAGE" ]]; then
     echo pinned
     return
   fi
@@ -48,13 +51,14 @@ pin_status() {
 # Prints "<image>\t<source file>" for every image reference in the repo.
 discover() {
   local f dir
-  for f in stacks/*/compose.yaml ansible/config/*/compose.yaml ansible/config/*/compose.yaml.j2; do
+  for f in stacks/*/compose.yaml ansible/config/*/compose.yaml ansible/config/*/compose.yaml.j2 .gitea/workflows/*.yaml; do
     [[ -f $f ]] || continue
     dir=$(dirname "$f")
     if [[ $f == stacks/* && -e $dir/.disabled ]]; then
       continue
     fi
-    grep -E '^[[:space:]]*image:' "$f" |
+    # `|| true`: a file with no image must not end the loop (set -e, pipefail).
+    { grep -E '^[[:space:]]*image:' "$f" || true; } |
       sed -E 's/^[[:space:]]*image:[[:space:]]*//; s/[[:space:]]+#.*$//; s/^["'\'']//; s/["'\'']?[[:space:]]*$//' |
       while IFS= read -r img; do
         [[ -n $img ]] && printf '%s\t%s\n' "$img" "$f"
@@ -63,7 +67,7 @@ discover() {
 }
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 

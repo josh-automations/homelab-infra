@@ -37,7 +37,8 @@ stacks/         Application compose stacks deployed by CD (one folder per stack)
 secrets/        Ansible Vault–encrypted .env files for stacks
 scripts/        trivy_scan.sh, which scans every image the repo uses
 docs/           Runbooks
-.gitea/         CD workflow
+ci/             Image the CD workflow runs in (Ansible and its collections)
+.gitea/         CD and CI image workflows
 ```
 
 Each folder has a `DOX.md` that holds its rules, commands and feature map. **Read the `DOX.md` before changing anything in a folder.** The root [DOX.md](DOX.md) is the entry point.
@@ -97,6 +98,8 @@ To rebuild the `docker` VM and rotate its secrets, follow [docs/rebuild-docker-p
 ### Application stacks (CD)
 
 On a push to `master` that changes `stacks/**` or `secrets/*.env`, [.gitea/workflows/deploy.yaml](.gitea/workflows/deploy.yaml) runs `ansible/deploy_stack.yaml` for each changed stack. Each stack is deployed to `/opt/stacks/<name>/` on `docker` as the `deploy` user. To redeploy one stack by hand, trigger the workflow with its `stack` input.
+
+Deploys run in the `homelab-ci` image, so they need nothing from PyPI, GitHub or Ansible Galaxy. [.gitea/workflows/ci-image.yaml](.gitea/workflows/ci-image.yaml) rebuilds it when `requirements.txt`, the collections or `ci/` change, and monthly. If a build or its scan fails, deploys keep using the last good image. The monthly run also opens an issue when a collection is outdated. See [ci/DOX.md](ci/DOX.md).
 
 To add a stack:
 

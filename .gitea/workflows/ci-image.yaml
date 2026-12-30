@@ -1,0 +1,92 @@
+# Builds the image that deploy.yaml runs in. The `stable` tag only moves once a
+# build passes its scan, so a failed run leaves deploys on the last good image.
+# Uses no third-party actions, because the build job holds a registry token.
+name: CI Image
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ci/**
+      - requirements.txt
+      - ansible/collections.txt
+      - ansible/install_collections.sh
+      - .gitea/workflows/ci-image.yaml
+  schedule:
+    - cron: '0 19 1 * *' # monthly, for OS packages and unpinned Python dependencies
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: gitea.internal.joshquinto.com/josh/homelab-ci
+      # Pinned by digest because it scans the image before it's trusted.
+      TRIVY: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+    steps:
+      - name: Checkout code
+        env:
+          TOKEN: ${{ gitea.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git init -q .
+          git -c http.extraHeader="Authorization: Basic $auth" fetch -q --depth 1 \
+            "${{ gitea.server_url }}/${{ gitea.repository }}.git" "${{ gitea.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Build
+        run: |
+          tag="$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          docker build --pull --no-cache -f ci/Dockerfile -t "$IMAGE:$tag" .
+
+      # The image goes in as a file: the job can't bind-mount paths or the Docker
+      # socket into a container, because the daemon has its own filesystem.
+      - name: Scan
+        run: |
+          docker save "$IMAGE:$TAG" -o image.tar
+          scan=$(docker create "$TRIVY" image --input /image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --timeout 30m)
+          docker cp -q image.tar "$scan:/image.tar"
+          rc=0
+          docker start -a "$scan" || rc=$?
+          docker rm "$scan" >/dev/null
+          exit "$rc"
+
+      - name: Publish
+        env:
+          PAT: ${{ secrets.PAT }}
+        run: |
+          printf '%s' "$PAT" | docker login gitea.internal.joshquinto.com \
+            -u "${{ gitea.repository_owner }}" --password-stdin
+          docker tag "$IMAGE:$TAG" "$IMAGE:stable"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:stable"
+
+      - name: Clean up
+        if: always()
+        run: |
+          docker logout gitea.internal.joshquinto.com || true
+          docker image rm "$IMAGE:$TAG" "$IMAGE:stable" || true
+          docker image prune -f
+
+  collections:
+    if: gitea.event_name != 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Report outdated collections
+        env:
+          GITEA_URL: ${{ gitea.server_url }}
+          GITEA_REPO: ${{ gitea.repository }}
+          GITEA_TOKEN: ${{ gitea.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GITEA_TOKEN" | base64 -w0)
+          git init -q .
+          git -c http.extraHeader="Authorization: Basic $auth" fetch -q --depth 1 \
+            "$GITEA_URL/$GITEA_REPO.git" "${{ gitea.sha }}"
+          git checkout -q FETCH_HEAD
+          python3 ansible/check_collections.py --issue

@@ -1,0 +1,13 @@
+# Pinned Ansible collections: <repo> <tag> <commit>. Read by
+# install_collections.sh and check_collections.py.
+#
+# The commit is what's trusted: a tag can be moved, a commit can't. When bumping
+# a collection, take the commit from GitHub:
+#   git ls-remote https://github.com/ansible-collections/<repo>.git 'refs/tags/<tag>*'
+# If that also lists <tag>^{}, use the ^{} line. Dependencies aren't resolved, so
+# list every one here, and give each new repo a pull mirror in the Gitea org `mirrors`.
+community.crypto 3.1.1 9f7aba4d20a58d9030e018b7b9f08a1d2ba7fdbe
+community.docker 5.0.6 aa9b926fb3cccc8e6c16474c21d03aa54efcdf5d
+# Needed by community.docker.
+community.library_inventory_filtering 1.1.5 5f70dd8678885157cb186e8b64382a30cab3e12f
+ansible.posix 2.2.2 e98d9a0756458be1ac710988498000973889075c
