@@ -22,6 +22,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `deploy_stack.yaml`, `update
 
 ## Feature Map
 - **Docker engine + TLS remote API** — installs Docker, creates `external` and `exposed` networks, self-signed CA/cert, exposes TLS on tcp/2376. Every host in `docker` gets the engine; only `docker_prod` gets the networks and TLS API. Start: `install_docker.yaml`. Files: `config/docker/daemon.json`.
+- **Swap** — 2 GB `/swapfile` on `docker_prod`, enabled on boot, as a cushion against short memory spikes. Changing the size means removing the old file first (`swapoff /swapfile && rm /swapfile`). Start: `install_swap.yaml`.
 - **Android kernel modules** — installs and loads `binder_linux` and `binfmt_misc` on `android_prod` for redroid, and persists them across reboots and kernel updates. Start: `install_binder.yaml`.
 - **Android** — redroid plus ws-scrcpy on `android_prod`, with ufw limiting port 8000 to the `docker` catalog host. Uses host networking and localhost-only adb instead of network `external`. Run `install_binder.yaml` first; manual steps are in the README. Start: `install_android.yaml`. Files: `config/android/`.
 - **NFS shares** — NFS server on `nfs_prod` exporting `/srv/data/backups` and `/srv/data/media`, mounted on `docker_prod` at `/mnt/backups` (backrest repos) and `/mnt/media` (Jellyfin media, owned by uid 1000 for File Browser uploads). Start: `install_nfs.yaml`. Files: `config/nfs/exports`.

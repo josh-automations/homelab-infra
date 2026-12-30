@@ -114,6 +114,7 @@ Written for the December 2026 Ansible Galaxy breach. CD installed collections fr
 
 ```sh
 cd ansible
+../venv/bin/ansible-playbook -i inventory.yaml install_swap.yaml
 ../venv/bin/ansible-playbook -i inventory.yaml install_docker.yaml --limit docker_prod
 ../venv/bin/ansible-playbook -i inventory.yaml install_nfs.yaml --limit docker_prod
 ../venv/bin/ansible-playbook -i inventory.yaml install_apt_cache.yaml --limit docker_prod
