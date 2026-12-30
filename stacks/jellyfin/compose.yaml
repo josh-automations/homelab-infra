@@ -22,7 +22,7 @@ services:
     # anonymous volume under /var/lib/docker/volumes and get backed up. It only
     # holds transcodes and resized images, which Jellyfin regenerates.
     tmpfs:
-      - /cache:size=4g
+      - /cache:size=2g
 
     # NPM proxies jellyfin.internal.joshquinto.com to jellyfin:8096; no published ports.
     networks:
