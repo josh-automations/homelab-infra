@@ -10,7 +10,7 @@ networks:
 # No healthcheck: the scratch image has no shell or HTTP client to run one with.
 services:
   backrest:
-    image: garethgeorge/backrest:v1.14.1-scratch@sha256:2f5accac8df1dd625c73d43feb36437dd8e9ef582f8687c53d275bcb8aca0d10
+    image: garethgeorge/backrest:v1.15.1-scratch@sha256:7646bd1515e113cd9cb722c8ee99f10eb81f2dc5eef54db96a35e38940c19725
     container_name: backrest
     hostname: backrest
     volumes:
