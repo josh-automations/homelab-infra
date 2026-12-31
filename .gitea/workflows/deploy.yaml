@@ -1,3 +1,6 @@
+# Only asks docker_prod to deploy master. The key can start one script there and
+# nothing else; that script checks every commit's signature and picks the stacks.
+# See ansible/config/homelab-deploy/homelab_deploy.py.
 name: Deploy Stacks
 
 on:
@@ -7,11 +10,7 @@ on:
     paths:
       - stacks/**
       - secrets/*.env
-  workflow_dispatch:
-    inputs:
-      stack:
-        description: Stack to redeploy
-        required: true
+  workflow_dispatch: # retries failed stacks
 
 permissions:
   contents: read
@@ -19,64 +18,18 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    # Has Ansible and the collections, so a deploy depends only on Gitea. Built by
-    # ci-image.yaml. It has no Node, so JavaScript actions don't work in this job.
-    container:
-      image: gitea.internal.joshquinto.com/josh/homelab-ci:stable
-    defaults:
-      run:
-        shell: bash
     steps:
-      - name: Checkout code
-        env:
-          TOKEN: ${{ gitea.token }}
-        run: |
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          git init -q .
-          # Full history: necessary to diff the pushed commits
-          git -c http.extraHeader="Authorization: Basic $auth" fetch -q \
-            "${{ gitea.server_url }}/${{ gitea.repository }}.git" "${{ gitea.sha }}"
-          git checkout -q FETCH_HEAD
-
-      - name: Write credentials
+      - name: Request deploy
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
         run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf '%s\n' "$VAULT_PASSWORD" > ~/.vault_pass
-          chmod 600 ~/.ssh/deploy_key ~/.vault_pass
-
-      - name: Check connection
-        working-directory: ansible
-        run: |
-          ansible docker_prod -i inventory.yaml -m ansible.builtin.ping \
-            -e ansible_user=deploy --private-key ~/.ssh/deploy_key
-
-      - name: Deploy changed stacks
-        env:
-          INPUT_STACK: ${{ gitea.event.inputs.stack }}
-          BEFORE: ${{ gitea.event.before }}
-          AFTER: ${{ gitea.sha }}
-        run: |
-          if [ -n "$INPUT_STACK" ]; then
-            stacks="$INPUT_STACK"
-          else
-            stacks=$(git diff --name-only "$BEFORE" "$AFTER" -- stacks secrets \
-              | sed -E 's#^stacks/([^/]+)/.*#\1#; s#^secrets/(.+)\.env$#\1#' \
-              | sort -u | while read -r name; do
-                  # Skips deleted stacks and top-level files like stacks/DOX.md
-                  if [ -f "stacks/$name/compose.yaml" ]; then echo "$name"; fi
-                done)
-          fi
-          cd ansible
-          for stack in $stacks; do
-            echo "Deploying $stack"
-            ansible-playbook -i inventory.yaml deploy_stack.yaml \
-              -e "stack=$stack" \
-              --private-key ~/.ssh/deploy_key \
-              --vault-password-file ~/.vault_pass
-          done
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+          ssh -T -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 \
+            deploy@docker.internal.joshquinto.com

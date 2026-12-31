@@ -2,7 +2,7 @@
 
 Replaces VM 120 (`docker`) with a clean one, restores its data, and rotates every secret it could read.
 
-Written for the December 2026 Ansible Galaxy breach. CD installed collections from Galaxy during the attack window, and the `deploy` user is root-equivalent on this VM. For another incident, change the cutoff.
+Written for the December 2026 Ansible Galaxy breach. CD installed collections from Galaxy during the attack window, and the `deploy` user was root-equivalent on this VM (since then, it can only start signed deploys). For another incident, change the cutoff.
 
 **Cutoff: 2026-12-14 21:19 UTC (2026-12-15 05:19 Manila)**, the first CD run that installed from Galaxy after the breach.
 
@@ -249,7 +249,7 @@ cd ansible
    - [ ] Delete the old runner and reset the runner registration token.
    - [ ] Replace the Actions secrets of **every** repo. This repo's are set in phase 7.
 
-4. Push each repo from your laptop to bring back commits made after the cutoff. Never force: a rejected push means the histories differ, so find out why. **Leave this repo until phase 9**, because pushing it triggers CD.
+4. Push each repo from your laptop to bring back commits made after the cutoff. Never force: a rejected push means the histories differ, so find out why. **Leave this repo until phase 7.**
 
 5. Build and push the `gtd` and `meal-planner` images by hand on `ubuntu.dev`, at the versions in their compose files. Phase 9 needs them, and the runner that normally builds them doesn't exist yet. For each one:
 
@@ -260,6 +260,8 @@ cd ansible
    docker build --pull --no-cache -t gitea.internal.joshquinto.com/josh/<repo>:<version> .
    docker push gitea.internal.joshquinto.com/josh/<repo>:<version>
    ```
+
+   These builds have new digests. In both compose files, delete the old `@sha256:...`, then run `scripts/pin_images.py josh/gtd josh/meal-planner` from this repo.
 
    `redroid` and `ws-scrcpy` can wait until the runner is up: `android` already has its images.
 
@@ -300,15 +302,26 @@ cd ansible
 5. In Gitea, set this repo's Actions secrets:
    - `DEPLOY_SSH_KEY`: the contents of `~/.ssh/homelab_deploy_2`
    - `DEPLOY_KNOWN_HOSTS`: `docker.internal.joshquinto.com ssh-ed25519 <key from phase 3>`
-   - `VAULT_PASSWORD`: the contents of `~/.vault_pass_new`
+
+   CI never gets the vault password: it goes only on the VM, in phase 8.
+
+6. Commit and push. Nothing deploys yet, because there's no runner:
+
+   ```sh
+   git add secrets stacks
+   git commit -S -m "Rotate stack secrets and vault password"
+   git push
+   ```
 
 ## 8. Remaining core services
 
-1. **Deploy user**
+1. **Signed deploys**. This trusts your local `HEAD` as the starting point, so check that commit first:
 
    ```sh
+   git log --show-signature -1
    cd ansible
    DEPLOY_SSH_PUBKEY="$(cat ~/.ssh/homelab_deploy_2.pub)" \
+   DEPLOY_VAULT_PASSWORD="$(cat ~/.vault_pass_new)" \
      ../venv/bin/ansible-playbook -i inventory.yaml install_deploy_user.yaml
    ```
 
@@ -337,18 +350,10 @@ cd ansible
 
 ## 9. Stacks, runner and CD
 
-1. Create a Gitea token with only `read:package`, then deploy every stack from your laptop. This also logs the `deploy` user in to the registry, which later CD runs may need:
+1. Deploy every stack:
 
    ```sh
-   cd ansible
-   export GITEA_REGISTRY_USER=<user>
-   read -rs GITEA_REGISTRY_TOKEN; export GITEA_REGISTRY_TOKEN
-   for stack in backrest gtd meal-planner obsidian-couchdb filebrowser jellyfin syncthing homepage; do
-     ../venv/bin/ansible-playbook -i inventory.yaml deploy_stack.yaml -e "stack=$stack" \
-       --private-key ~/.ssh/homelab_deploy_2 \
-       --vault-password-file ~/.vault_pass_new || break
-   done
-   unset GITEA_REGISTRY_TOKEN
+   ssh ansible@docker.internal.joshquinto.com sudo homelab-deploy --all
    ```
 
 2. Set up CouchDB again, because its config volumes are new. Do this once per instance, then update the password in Obsidian on every device:
@@ -377,20 +382,11 @@ cd ansible
    unset GITEA_RUNNER_REGISTER_TOKEN
    ```
 
-5. Build the image CD runs in, because the restored registry may not have it. Set this repo's Actions secret `PAT` to a Gitea token with `write:package`, then in the web UI run the **CI Image** workflow and wait for it to pass.
-
-6. Commit the changed secrets and push. The push is also the test of CD:
-
-   ```sh
-   cd ..
-   git add secrets
-   git commit -S -m "Rotate stack secrets and vault password"
-   git push
-   ```
+5. Test CD: in the web UI, run the **Deploy Stacks** workflow. It should verify 0 new commits and deploy nothing.
 
 ## 10. Check and clean up
 
-- [ ] The CD run succeeds, and the CI Image run's log shows the collections coming from Gitea or GitHub, not Galaxy.
+- [ ] The **Deploy Stacks** run succeeds.
 - [ ] Every tile on `homepage.internal.joshquinto.com` is healthy.
 - [ ] Public apps load from outside your network, and internal ones load over WARP.
 - [ ] The old deploy key is refused: `ssh -i <old key> deploy@docker.internal.joshquinto.com`

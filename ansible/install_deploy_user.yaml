@@ -1,42 +1,121 @@
-- name: Install CD deploy user
+- name: Install signed deploys
   hosts: docker_prod
   become: true
   vars:
     DEPLOY_PUBKEY: "{{ lookup('ansible.builtin.env', 'DEPLOY_SSH_PUBKEY') }}"
+    VAULT_PASSWORD: "{{ lookup('ansible.builtin.env', 'DEPLOY_VAULT_PASSWORD') }}"
+    # Only used on the first run: later commits must be signed to be accepted.
+    TRUSTED_COMMIT: "{{ lookup('ansible.builtin.pipe', 'git rev-parse HEAD') }}"
   tasks:
-    - name: Require deploy public key
+    - name: Look for an installed vault password
+      ansible.builtin.stat:
+        path: /etc/homelab-deploy/vault-password
+      register: vault_password_file
+    - name: Require secrets
       ansible.builtin.assert:
-        that: DEPLOY_PUBKEY | length > 0
-        fail_msg: Set DEPLOY_SSH_PUBKEY to the public half of the CD deploy key
-    # No sudo on purpose. The docker group is still root-equivalent, so the
-    # private key belongs only in the homelab-infra repo's Gitea secrets.
+        that:
+          - DEPLOY_PUBKEY is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$')
+          - VAULT_PASSWORD | length > 0 or vault_password_file.stat.exists
+        fail_msg: >-
+          Set DEPLOY_SSH_PUBKEY to the public half of the CD deploy key and, on the
+          first run, DEPLOY_VAULT_PASSWORD to the Ansible Vault password
+    # Everything from apt, so deploys depend on nothing from PyPI or Galaxy.
+    - name: Install deploy tools
+      ansible.builtin.apt:
+        name:
+          - ansible-core  # for ansible-vault
+          - git
+          - gnupg
+        install_recommends: false
+        update_cache: true
+    - name: Create private directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop:
+        - /etc/homelab-deploy
+        - /var/lib/homelab-deploy
+    - name: Install the trusted signing key
+      ansible.builtin.copy:
+        src: ./config/homelab-deploy/signing-key.asc
+        dest: /etc/homelab-deploy/signing-key.asc
+        owner: root
+        group: root
+        mode: '0600'
+    - name: Install the vault password
+      ansible.builtin.copy:
+        content: "{{ VAULT_PASSWORD }}\n"
+        dest: /etc/homelab-deploy/vault-password
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+      when: VAULT_PASSWORD | length > 0
+    - name: Install the deploy script
+      ansible.builtin.copy:
+        src: ./config/homelab-deploy/homelab_deploy.py
+        dest: /usr/local/sbin/homelab-deploy
+        owner: root
+        group: root
+        mode: '0755'
+    # Fails if the commit hasn't been pushed to master.
+    - name: Trust the current commit as the starting point
+      ansible.builtin.command:
+        argv:
+          - /usr/local/sbin/homelab-deploy
+          - --trust
+          - "{{ TRUSTED_COMMIT }}"
+        creates: /var/lib/homelab-deploy/state.json
+
+    # The user can only start the script: no Docker group, and no arguments.
     - name: Create deploy user
       ansible.builtin.user:
         name: deploy
         comment: CD Deploy User
-        shell: /bin/bash
-        groups:
-          - docker
-        append: true
+        shell: /bin/sh
+        groups: ''
+        append: false
         password_lock: true
+    - name: Allow deploy to run the script
+      ansible.builtin.copy:
+        content: |
+          deploy ALL=(root) NOPASSWD: /usr/local/sbin/homelab-deploy ""
+        dest: /etc/sudoers.d/homelab-deploy
+        owner: root
+        group: root
+        mode: '0440'
+        validate: visudo -cf %s
+    # Owned by root, so the deploy user can't lift its own key's restrictions.
     - name: Create SSH directory
       ansible.builtin.file:
         path: /home/deploy/.ssh
         state: directory
-        owner: deploy
-        group: deploy
-        mode: '0700'
-    - name: Authorize deploy key
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Authorize deploy key for the script only
       ansible.builtin.copy:
+        content: |
+          restrict,command="sudo -n /usr/local/sbin/homelab-deploy" {{ DEPLOY_PUBKEY }}
         dest: /home/deploy/.ssh/authorized_keys
-        content: "{{ DEPLOY_PUBKEY }}\n"
-        owner: deploy
-        group: deploy
-        mode: '0600'
-    - name: Create stacks directory
+        owner: root
+        group: root
+        mode: '0644'
+    # sshd also reads authorized_keys2; .docker is the old registry login.
+    - name: Remove other ways in
+      ansible.builtin.file:
+        path: "/home/deploy/{{ item }}"
+        state: absent
+      loop:
+        - .ssh/authorized_keys2
+        - .docker
+    - name: Give the stacks to root
       ansible.builtin.file:
         path: /opt/stacks
         state: directory
-        owner: deploy
-        group: deploy
-        mode: '0755'
+        recurse: true
+        owner: root
+        group: root

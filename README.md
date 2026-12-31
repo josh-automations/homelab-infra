@@ -33,13 +33,12 @@ opentofu/
   opnsense/     Unbound DNS overrides and inter-VLAN firewall rules
   modules/      Reusable Proxmox modules (VM, LXC, cloud-init)
   catalog/      Shared data: internal DNS names (services.yaml), subnets (networks.yaml)
-ansible/        Inventory, install_*.yaml playbooks, deploy_stack.yaml, config/ files
+ansible/        Inventory, install_*.yaml playbooks, config/ files, deploy script
 stacks/         Application compose stacks deployed by CD (one folder per stack)
 secrets/        Ansible Vault–encrypted .env files for stacks
-scripts/        trivy_scan.sh, which scans every image the repo uses
+scripts/        Pin and scan every image the repo uses
 docs/           Runbooks
-ci/             Image the CD workflow runs in (Ansible and its collections)
-.gitea/         CD and CI image workflows
+.gitea/         CD and collection check workflows
 ```
 
 Each folder has a `DOX.md` that holds its rules, commands and feature map. **Read the `DOX.md` before changing anything in a folder.** The root [DOX.md](DOX.md) is the entry point.
@@ -98,30 +97,35 @@ To rebuild the `docker` VM and rotate its secrets, follow [docs/rebuild-docker-p
 
 ### Application stacks (CD)
 
-On a push to `master` that changes `stacks/**` or `secrets/*.env`, [.gitea/workflows/deploy.yaml](.gitea/workflows/deploy.yaml) runs `ansible/deploy_stack.yaml` for each changed stack. Each stack is deployed to `/opt/stacks/<name>/` on `docker` as the `deploy` user. To redeploy one stack by hand, trigger the workflow with its `stack` input.
+On a push to `master` that changes `stacks/**` or `secrets/*.env`, [.gitea/workflows/deploy.yaml](.gitea/workflows/deploy.yaml) asks `docker` to deploy. That is all CI can do: its SSH key only starts [homelab-deploy](ansible/config/homelab-deploy/homelab_deploy.py), a root-owned script on `docker`. The script fetches `master`, checks that every new commit is signed by the trusted key, and deploys the changed stacks to `/opt/stacks/<name>/`.
 
-Deploys run in the `homelab-ci` image, so they need nothing from PyPI, GitHub or Ansible Galaxy. [.gitea/workflows/ci-image.yaml](.gitea/workflows/ci-image.yaml) rebuilds it when `requirements.txt`, the collections or `ci/` change, and monthly. If a build or its scan fails, deploys keep using the last good image. The monthly run also opens an issue when a collection is outdated. See [ci/DOX.md](ci/DOX.md).
+- **Every commit needs that signature**, including merges, so don't merge with Gitea's buttons.
+- To redeploy by hand: `ssh ansible@docker.internal.joshquinto.com sudo homelab-deploy --stack <name>`
+- To roll back, push a signed `git revert`. The script refuses rewritten history.
+- CD never updates the script itself. After changing it, rerun `install_deploy_user.yaml`.
 
 To add a stack:
 
-1. Create `stacks/<name>/compose.yaml`. Pin image tags and add a `healthcheck`.
+1. Create `stacks/<name>/compose.yaml`. Add a `healthcheck`, and pin the images with `scripts/pin_images.py`.
 2. If it needs secrets, add `secrets/<name>.env` encrypted with `ansible-vault encrypt`.
 3. Add a tile for it to the dashboard, `stacks/homepage/config/services.yaml`.
-4. Push to `master`.
+4. Push a signed commit to `master`.
 
 To disable a stack, commit `stacks/<name>/.disabled` containing the reason. See [stacks/DOX.md](stacks/DOX.md) for the full rules.
 
 The core services (Gitea, the runner, cloudflared, NPM, Portainer) are deployed by hand with Ansible, not by CD, because CD depends on them.
 
-## Image scanning
+## Images
 
 ```sh
+scripts/pin_images.py          # pin new images by digest, and check existing pins
 scripts/trivy_scan.sh          # scan every image for HIGH/CRITICAL vulnerabilities
 scripts/trivy_scan.sh -l       # list images and whether each is pinned
-scripts/trivy_scan.sh -h       # all options
 ```
 
-The script flags any image that isn't pinned to a version. To pull from the private Gitea registry, set `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`, or run `docker login` first.
+Every image is written as `name:tag@sha256:...`, so a tag that someone moves can't change what runs. To bump one, replace the tag, **delete the old digest**, then run `pin_images.py`. If you leave the old digest, the old version keeps running; the script reports that as a mismatch.
+
+If the Gitea registry asks for a login, set `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`.
 
 ## License
 
