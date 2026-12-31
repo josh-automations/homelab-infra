@@ -2,10 +2,10 @@
 """Pin every compose image to the digest its tag points to now: name:tag@sha256:...
 
 Images come from stacks/*/compose.yaml and ansible/config/*/compose.yaml[.j2].
-To bump one, replace the tag AND delete the old digest, then run this script. A
-digest always wins over its tag, so an old one left behind would keep the old
-version running. Existing pins are only checked, never changed: a mismatch means
-that mistake, or that someone moved the tag.
+To bump one, use bump_image.py. By hand, replace the tag AND delete the old digest,
+then run this script. A digest always wins over its tag, so an old one left behind
+would keep the old version running. Existing pins are only checked, never changed:
+a mismatch means that mistake, or that someone moved the tag.
 
 Usage: scripts/pin_images.py [FILTER...]
   FILTER   only images whose name contains one of these substrings
@@ -56,10 +56,11 @@ def credentials(host):
 
 
 def get(url, headers):
+    """Return (body, headers) of a GET request."""
     # docker.gitea.com refuses Python's default user agent.
     headers = {"User-Agent": "pin-images", **headers}
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as reply:
-        return reply.read()
+        return reply.read(), reply.headers
 
 
 def bearer(host, challenge):
@@ -68,19 +69,25 @@ def bearer(host, challenge):
     realm = fields.pop("realm")
     # Only ever send the login to the registry it belongs to.
     login = credentials(host) if urllib.parse.urlsplit(realm).netloc == host else {}
-    reply = json.loads(get(f"{realm}?{urllib.parse.urlencode(fields)}", login))
+    body, _ = get(f"{realm}?{urllib.parse.urlencode(fields)}", login)
+    reply = json.loads(body)
     return {"Authorization": f"Bearer {reply.get('token') or reply['access_token']}"}
+
+
+def fetch(host, url):
+    """Return (body, headers) from a registry, logging in if it asks for that."""
+    headers = {"Accept": ACCEPT}
+    try:
+        return get(url, headers)
+    except urllib.error.HTTPError as error:
+        if error.code != 401:
+            raise
+        return get(url, {**headers, **bearer(host, error.headers["WWW-Authenticate"])})
 
 
 def digest(image):
     host, repository, tag = split(image)
-    url = f"https://{host}/v2/{repository}/manifests/{tag}"
-    try:
-        body = get(url, {"Accept": ACCEPT})
-    except urllib.error.HTTPError as error:
-        if error.code != 401:
-            raise
-        body = get(url, {"Accept": ACCEPT, **bearer(host, error.headers["WWW-Authenticate"])})
+    body, _ = fetch(host, f"https://{host}/v2/{repository}/manifests/{tag}")
     return "sha256:" + hashlib.sha256(body).hexdigest()
 
 

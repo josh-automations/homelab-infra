@@ -11,7 +11,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 - The folder name becomes the Compose project name. When migrating under a new name, pin each existing volume with `external: true` and `name:`, or the stack starts on new, empty volumes.
 - A stack deploys to `/opt/stacks/<name>/`, owned by root. Only regular files are allowed: a symlink fails the deploy.
 - Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault (plain text fails the deploy); they deploy as `.env` with mode `0600`.
-- Pin every image as `name:tag@sha256:...`, or the deploy fails. The digest wins over the tag, so to bump an image replace the tag, delete the old digest, and run `scripts/pin_images.py` from the repo root.
+- Pin every image as `name:tag@sha256:...`, or the deploy fails. The digest wins over the tag, so bump both together with `scripts/bump_image.py <name> <version>` from the repo root (skill `/bump-version`).
 - Add a `healthcheck` where the image allows it, or a failed start won't fail the deploy.
 - To disable a stack, commit `stacks/<name>/.disabled` containing the reason. Deploys then remove its containers and keep its volumes. Delete the file to re-enable it.
 - Deleting a file here doesn't delete it from the host.

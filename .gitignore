@@ -40,6 +40,9 @@ terraform.rc
 .env
 .envrc
 
+# Python bytecode
+__pycache__/
+
 # Ignore venvs
 venv
 .vscode

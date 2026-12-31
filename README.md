@@ -118,12 +118,13 @@ The core services (Gitea, the runner, cloudflared, NPM, Portainer) are deployed 
 ## Images
 
 ```sh
+scripts/bump_image.py gtd 1.41.0   # change an image's tag and digest (or `latest`)
 scripts/pin_images.py          # pin new images by digest, and check existing pins
 scripts/trivy_scan.sh          # scan every image for HIGH/CRITICAL vulnerabilities
 scripts/trivy_scan.sh -l       # list images and whether each is pinned
 ```
 
-Every image is written as `name:tag@sha256:...`, so a tag that someone moves can't change what runs. To bump one, replace the tag, **delete the old digest**, then run `pin_images.py`. If you leave the old digest, the old version keeps running; the script reports that as a mismatch.
+Every image is written as `name:tag@sha256:...`, so a tag that someone moves can't change what runs. To bump one, run `bump_image.py`, or `/bump-version <name> <version>` in Claude Code, which also scans it and gives you the commit commands. If you edit a tag by hand, **delete the old digest** and run `pin_images.py`; otherwise the old version keeps running.
 
 If the Gitea registry asks for a login, set `GITEA_REGISTRY_USER` and `GITEA_REGISTRY_TOKEN`.
 

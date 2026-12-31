@@ -13,7 +13,7 @@ Owns the inventory, all `install_*.yaml` playbooks, `update_servers.yaml`, `init
 - CD connects as `deploy`, whose key can only start `/usr/local/sbin/homelab-deploy` as root, without arguments. Never give it Docker access, a shell, or write access to `/opt/stacks/`. Bootstrap services stay in `/opt/<service>/` and are deployed by hand as `ansible`.
 - Hosts live under `*.internal.joshquinto.com`; group `docker` = every host that gets Docker Engine (`docker_prod`, `ubuntu_dev`, `android_prod`, `runner_prod`).
 - Compose services install to `/opt/<service>/` owned by `ansible`, and join the shared Docker network `external`; services published through cloudflared join `exposed` instead (both created by `install_docker.yaml`). Run `install_docker.yaml` before any service playbook.
-- Pin container images in compose files as `name:tag@sha256:...`; bump them with `../scripts/pin_images.py` (see ../stacks/DOX.md).
+- Pin container images in compose files as `name:tag@sha256:...`; bump them with `../scripts/bump_image.py` (see ../stacks/DOX.md).
 - Secrets come from the environment (e.g. `GITEA_RUNNER_REGISTER_TOKEN`), never committed. Files needing them are Jinja templates (`*.j2`) deployed with `ansible.builtin.template`.
 
 ## Verification
