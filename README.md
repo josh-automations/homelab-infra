@@ -118,6 +118,7 @@ The core services (Gitea, the runner, cloudflared, NPM, Portainer) are deployed 
 ## Images
 
 ```sh
+scripts/check_updates.py       # list images that have a newer version
 scripts/bump_image.py gtd 1.41.0   # change an image's tag and digest (or `latest`)
 scripts/pin_images.py          # pin new images by digest, and check existing pins
 scripts/trivy_scan.sh          # scan every image for HIGH/CRITICAL vulnerabilities
