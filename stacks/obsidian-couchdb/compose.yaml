@@ -21,7 +21,7 @@ services:
 
   # Celz
   ols-couchdb-1:
-    image: couchdb:3.5.3
+    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
     container_name: ols-couchdb-1
     user: 5984:5984
     environment:
@@ -45,7 +45,7 @@ services:
 
   # Josh
   ols-couchdb-2:
-    image: couchdb:3.5.3
+    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
     container_name: ols-couchdb-2
     user: 5984:5984
     environment:

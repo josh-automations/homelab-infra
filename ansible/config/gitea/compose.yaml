@@ -10,7 +10,7 @@ networks:
 
 services:
   server:
-    image: docker.gitea.com/gitea:28.4.0-rootless
+    image: docker.gitea.com/gitea:28.4.0-rootless@sha256:15ab7fadb44981a2b781f40c712cad07066197f395100ea1c6326e14e5bb073a
     container_name: gitea
     restart: always
     environment:

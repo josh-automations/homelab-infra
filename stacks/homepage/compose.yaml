@@ -1,6 +1,6 @@
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.10.0
+    image: ghcr.io/gethomepage/homepage:v2.10.0@sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f
     container_name: homepage
     hostname: homepage
     restart: unless-stopped
@@ -42,7 +42,7 @@ services:
   # Read-only Docker API for container status and health. Only reachable on this
   # stack's default network; never publish its port.
   docker-proxy:
-    image: lscr.io/linuxserver/socket-proxy:3.4.9-r0-ls109
+    image: lscr.io/linuxserver/socket-proxy:3.4.9-r0-ls109@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2
     container_name: homepage-docker-proxy
     restart: unless-stopped
     read_only: true

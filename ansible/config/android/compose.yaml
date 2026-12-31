@@ -1,7 +1,7 @@
 services:
   android:
     container_name: android
-    image: gitea.internal.joshquinto.com/josh/redroid:14.0.0-houdini-litegapps-2026.11.1
+    image: gitea.internal.joshquinto.com/josh/redroid:14.0.0-houdini-litegapps-2026.11.1@sha256:6cba0a1af3ca19a7e2c69123d6f556d427827591c34c65ea6625a76bbd72349e
     restart: unless-stopped
     privileged: true
     volumes:
@@ -17,7 +17,7 @@ services:
 
   ws-scrcpy:
     container_name: ws-scrcpy
-    image: gitea.internal.joshquinto.com/josh/ws-scrcpy:v0.9.0-josh.3
+    image: gitea.internal.joshquinto.com/josh/ws-scrcpy:v0.9.0-josh.3@sha256:e0bf774a23891b3f6004385993e8e6cbb499507c3c065e096f37d8927d40e7c9
     restart: unless-stopped
     network_mode: host  # reaches adb on 127.0.0.1:15555; port 8000 is limited by ufw
     depends_on:

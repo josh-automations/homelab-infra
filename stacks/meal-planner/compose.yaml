@@ -1,6 +1,6 @@
 services:
   meal-planner:
-    image: gitea.internal.joshquinto.com/josh/meal-planner:0.7.2
+    image: gitea.internal.joshquinto.com/josh/meal-planner:0.7.2@sha256:d0798298009b36a47c66b0d87c4acf3f17ee109a61fc7553e505810a44174d88
     container_name: meal-planner
     restart: unless-stopped
 

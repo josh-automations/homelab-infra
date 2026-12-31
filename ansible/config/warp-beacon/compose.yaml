@@ -1,6 +1,6 @@
 services:
   beacon:
-    image: 'nginx:1.31.9-alpine3.24-slim'
+    image: 'nginx:1.31.9-alpine3.24-slim@sha256:5bfced78d24d644270bedb0a9968697042e38d5c03fb6354603df025279c1cbe'
     container_name: warp-beacon
     restart: unless-stopped
     ports:

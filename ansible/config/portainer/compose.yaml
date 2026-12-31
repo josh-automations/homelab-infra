@@ -9,7 +9,7 @@ networks:
 services:
   portainer:
     container_name: portainer
-    image: portainer/portainer-ce:2.45.3-alpine
+    image: portainer/portainer-ce:2.45.3-alpine@sha256:3d2e116d0aab38f13ee2b893e4fd931e69a09574eee0b597711a68d76754cce1
     restart: always
     volumes:
       # - /var/run/docker.sock:/var/run/docker.sock

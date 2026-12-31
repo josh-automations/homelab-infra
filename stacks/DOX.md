@@ -4,14 +4,14 @@
 Compose stacks for applications, deployed by CD. One folder per stack.
 
 ## Ownership
-Owns everything under stacks/ and the matching encrypted files in ../secrets/. Deployment logic is owned by ../ansible (`deploy_stack.yaml`). Bootstrap services (Gitea, runner, cloudflared, Nginx Proxy Manager, Portainer, WARP beacon) never go here: CD depends on them, so they stay in ../ansible/config.
+Owns everything under stacks/ and the matching encrypted files in ../secrets/. Deployment logic is owned by ../ansible (`config/homelab-deploy/`). Bootstrap services (Gitea, runner, cloudflared, Nginx Proxy Manager, Portainer, WARP beacon) never go here: CD depends on them, so they stay in ../ansible/config.
 
 ## Local Contracts
 - Each stack is `stacks/<name>/compose.yaml` plus any config files it bind-mounts with relative paths. `<name>` uses lowercase letters, digits, `-` and `_`.
 - The folder name becomes the Compose project name. When migrating under a new name, pin each existing volume with `external: true` and `name:`, or the stack starts on new, empty volumes.
-- A stack deploys to `/opt/stacks/<name>/` as user `deploy`.
-- Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault; they deploy as `.env` with mode `0600`.
-- Pin image tags; never use `latest`.
+- A stack deploys to `/opt/stacks/<name>/`, owned by root. Only regular files are allowed: a symlink fails the deploy.
+- Never put secrets in stacks/. Put them in `../secrets/<name>.env`, encrypted with Ansible Vault (plain text fails the deploy); they deploy as `.env` with mode `0600`.
+- Pin every image as `name:tag@sha256:...`, or the deploy fails. The digest wins over the tag, so to bump an image replace the tag, delete the old digest, and run `scripts/pin_images.py` from the repo root.
 - Add a `healthcheck` where the image allows it, or a failed start won't fail the deploy.
 - To disable a stack, commit `stacks/<name>/.disabled` containing the reason. Deploys then remove its containers and keep its volumes. Delete the file to re-enable it.
 - Deleting a file here doesn't delete it from the host.
@@ -19,7 +19,7 @@ Owns everything under stacks/ and the matching encrypted files in ../secrets/. D
 
 ## Verification
 - `docker compose -f stacks/<name>/compose.yaml config --quiet`
-- When adding or bumping an image: `scripts/trivy_scan.sh <image-substring>` from the repo root. Report any CRITICAL or HIGH finding to the user before committing, and prefer a tag that fixes it.
+- When adding or bumping an image: `scripts/pin_images.py <image-substring>`, then `scripts/trivy_scan.sh <image-substring>` from the repo root. Report any CRITICAL or HIGH finding to the user before committing, and prefer a tag that fixes it.
 
 ## Feature Map
 - **Backrest** — restic backup UI for Docker volumes, storing repositories on the NFS share at `/mnt/backups`. Start: `backrest/compose.yaml`.

@@ -22,29 +22,15 @@
 set -euo pipefail
 
 PRIVATE_REGISTRY="gitea.internal.joshquinto.com"
-# Floating on purpose: ci-image.yaml moves it only after a build passes its scan.
-CI_IMAGE="$PRIVATE_REGISTRY/josh/homelab-ci:stable"
 FINDINGS_EXIT=3 # distinguishes "vulnerabilities found" from trivy errors
 
-# Prints "pinned" or the reason the ref is not pinned to a specific version.
+# Prints "pinned" or the reason the ref is not pinned. A tag alone doesn't count:
+# whoever can push to the registry can move it.
 pin_status() {
-  local ref=$1 last tag
-  if [[ $ref == *@sha256:* || $ref == "$CI_IMAGE" ]]; then
+  if [[ $1 =~ @sha256:[0-9a-f]{64}$ ]]; then
     echo pinned
-    return
-  fi
-  last=${ref##*/} # tag lives after the last '/', so a registry port isn't a tag
-  if [[ $last != *:* ]]; then
-    echo "no tag"
-    return
-  fi
-  tag=${last#*:}
-  if [[ $tag == latest ]]; then
-    echo "uses latest"
-  elif [[ $tag != *[0-9]* ]]; then
-    echo "floating tag '$tag'"
   else
-    echo pinned
+    echo "no digest"
   fi
 }
 
@@ -187,7 +173,7 @@ main() {
 
   if ((${#unpinned[@]})); then
     echo
-    echo "==> Unpinned images (pin a specific version tag or digest)"
+    echo "==> Unpinned images (run scripts/pin_images.py)"
     for img in "${unpinned[@]}"; do
       printf '  %-60s %-22s %s\n' "$img" "${pin[$img]}" "${sources[$img]}"
     done
